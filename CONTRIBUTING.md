@@ -27,6 +27,7 @@ pwsh -NoProfile -File ./tests/azure-actions.tests.ps1
 pwsh -NoProfile -File ./tests/powershell-bootstrap.tests.ps1
 pwsh -NoProfile -File ./tests/java-tools.tests.ps1
 pwsh -NoProfile -File ./tests/java-snapshot.tests.ps1
+pwsh -NoProfile -File ./tests/dotnet-snapshot.tests.ps1
 ```
 
 The `scripts.tests.ps1` suite also runs `java-deployment.tests.ps1` and `dotnet-deployment.tests.ps1` with mocked Azure, azd, HTTP, PostgreSQL and `sqlcmd` commands. Run them directly when changing the deployment helpers (`workshop-deployment.ps1`, `java-deployment.ps1`, `dotnet-deployment.ps1` and their entrypoints). They do not initialize a real database or deploy an application.

@@ -296,7 +296,7 @@ try {
     Remove-Item -LiteralPath (Join-Path $fixture 'infra') -Recurse -Force
     Assert-DeploymentFailure { Invoke-JavaDatabaseSql schema @{} } 'no SQL under infra' 'No SQL files'
 
-    Assert-Deployment ((Get-Problems "CREATE TABLE a (id int);`n-- GRANT ALL TO x`n/* CREATE USER x */ INSERT INTO a VALUES ('DROP TABLE a; <b>bold</b> 10:30');`nSELECT now()::date;").Count -eq 0) 'comments, strings, casts and HTML are allowed'
+    Assert-Deployment ((Get-Problems "CREATE TABLE a (id int);`n-- GRANT ALL TO x`n/* CREATE USER x */ INSERT INTO a VALUES ('DROP TABLE a; <b>bold</b> 10:30 :support');`nSELECT now()::date;").Count -eq 0) 'comments, strings, casts and HTML are allowed'
     Assert-Deployment ((Get-Problems "\set ON_ERROR_STOP on`n\echo 'Creating tables'`nCREATE TABLE a (id int);").Count -eq 0) 'ON_ERROR_STOP and echo are allowed'
     Assert-Deployment ((Get-Problems 'GRANT SELECT ON a TO "<WEB_MANAGED_IDENTITY_NAME>";') -match 'placeholder <WEB_MANAGED_IDENTITY_NAME>').Count 'placeholder rejected'
     Assert-Deployment ((Get-Problems "SELECT * FROM pgaadauth_create_principal('web', false, false);") -contains 'Microsoft Entra principal management') 'Entra principal creation rejected'

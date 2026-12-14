@@ -300,7 +300,7 @@ expect "$TEMPORARY/err" 'No SQL files were found under infra/' 'missing SQL is r
 
 [[ -z "$(problems "CREATE TABLE a (id int);
 -- GRANT ALL TO x
-/* CREATE USER x */ INSERT INTO a VALUES ('DROP TABLE a; <b>bold</b> 10:30');
+/* CREATE USER x */ INSERT INTO a VALUES ('DROP TABLE a; <b>bold</b> 10:30 :support');
 SELECT now()::date;")" ]] || fail_test 'comments, strings, casts and HTML are allowed'
 [[ -z "$(problems "\\set ON_ERROR_STOP on
 \\echo 'Creating tables'

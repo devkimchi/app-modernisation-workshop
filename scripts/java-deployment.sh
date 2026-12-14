@@ -478,7 +478,11 @@ jd_sql_problems() {
     fi
     if jd_sql_match "$joined_code" '(^|[^[:alnum:]_])pgaadauth_'; then printf '%s\n' 'Microsoft Entra principal management'; fi
     if jd_sql_match "$joined_code" '(^|[^[:alnum:]_])create[[:space:]]+schema([^[:alnum:]_]|$)'; then printf '%s\n' 'schema creation; use the public schema'; fi
-    if jd_sql_match "$joined_text" "(^|[^:[:alnum:]_]):('[A-Za-z_][A-Za-z0-9_]*'|\"[A-Za-z_][A-Za-z0-9_]*\"|[A-Za-z_])"; then printf '%s\n' 'psql variable'; fi
+    # psql expands :'name' (split as a string here), :"name" and :name, but not text inside string literals.
+    if jd_sql_match "$joined_text" "(^|[^:[:alnum:]_]):'[A-Za-z_][A-Za-z0-9_]*'" ||
+        jd_sql_match "$joined_code" "(^|[^:[:alnum:]_]):(\"[A-Za-z_][A-Za-z0-9_]*\"|[A-Za-z_])"; then
+        printf '%s\n' 'psql variable'
+    fi
     stripped=$(sed -E -e 's/^[[:space:]]*\\set[[:space:]]+ON_ERROR_STOP([[:space:]].*)?$//' -e 's/\\q?echo([[:space:]].*)?$//' <<< "$code")
     if LC_ALL=C grep -Eq '\\[A-Za-z!?]' <<< "$stripped"; then printf '%s\n' 'psql meta-command'; fi
     return 0

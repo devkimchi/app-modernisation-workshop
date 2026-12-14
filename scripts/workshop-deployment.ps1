@@ -507,7 +507,10 @@ function Get-WorkshopSqlProblems {
     if ($Dialect -eq 'postgresql') {
         if ($parts.Code -match '\bpgaadauth_') { $problems.Add('Microsoft Entra principal management') }
         if ($parts.Code -match '\bCREATE\s+SCHEMA\b') { $problems.Add('schema creation; use the public schema') }
-        if ($parts.Text -match '(?<![:\w]):(?:''[A-Za-z_]\w*''|"[A-Za-z_]\w*"|[A-Za-z_])') { $problems.Add('psql variable') }
+        # psql expands :'name' (split as a string here), :"name" and :name, but not text inside string literals.
+        if ($parts.Text -match '(?<![:\w]):''[A-Za-z_]\w*''' -or $parts.Code -match '(?<![:\w]):(?:"[A-Za-z_]\w*"|[A-Za-z_])') {
+            $problems.Add('psql variable')
+        }
         foreach ($line in ($parts.Code -split "`n")) {
             $rest = $line -creplace '^\s*\\set\s+ON_ERROR_STOP(\s.*)?$', '' -creplace '\\q?echo(\s.*)?$', ''
             if ($rest -match '\\[A-Za-z!?]') {

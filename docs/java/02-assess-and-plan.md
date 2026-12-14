@@ -48,6 +48,11 @@ modernize --model auto
 | Additional assessment context |  |
 | Enter output path | 기본값 |
 
+> [!NOTE]
+>
+> - 처음 실행하면 현재 폴더를 신뢰할지 묻는 화면이 나타날 수 있습니다. 표시된 경로가 앱 루트인지 확인한 뒤 신뢰를 선택합니다.
+> - 이전에 평가를 실행해 `~/.modernize/assessment-config.yaml`이 있으면 `Choose source type` 다음에 저장된 설정(**Assessment Configuration**)이 먼저 표시됩니다. **Reconfigure**를 선택해 위 표의 값으로 다시 설정합니다.
+
 평가가 끝나면 다음 화면에서 계획을 바로 생성하지 않고 메인 메뉴로 돌아갑니다.
 
 | 항목 | 선택값 |
@@ -122,14 +127,14 @@ Dockerfile, azure.yaml, Bicep과 별도 DB 초기화 절차를 준비하고
 
 이후 에이전트가 질문하면 내용을 읽고 권장 옵션을 선택하거나 직접 답변합니다.
 
-`.github/modernize/modernization-plan` 아래에 생성된 `plan.md`와 `tasks.json`을 열어 검토합니다.
+`.github/modernize/modernization-plan` 아래에 생성된 `plan.md`와 `.metadata/tasks.json`을 열어 검토합니다.
 
 ## 생성 문서 커밋하기
 
-앱 루트에서 평가 보고서, 현대화 지침, `plan.md`, `tasks.json`만 스테이징합니다. 커밋할 변경을 검토하고 앱 외부 파일이나 비밀정보가 있으면 제외합니다.
+앱 루트에서 평가 보고서, 현대화 지침과 계획 문서만 스테이징합니다. Modernize CLI가 계획 문서를 먼저 커밋했다면 남은 변경만 스테이징됩니다. 커밋할 변경을 검토하고 앱 외부 파일이나 비밀정보가 있으면 제외합니다.
 
 ```bash
-git add .github/modernize/assessment .github/modernize/rulebook .github/modernize/modernization-plan/plan.md .github/modernize/modernization-plan/tasks.json
+git add .github/modernize/assessment .github/modernize/rulebook .github/modernize/modernization-plan
 git status --short
 git diff --cached --stat
 git diff --cached

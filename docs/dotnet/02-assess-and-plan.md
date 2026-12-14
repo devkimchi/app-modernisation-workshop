@@ -135,11 +135,11 @@ DB 초기화는 로컬 PC의 Azure CLI에 로그인한 Entra 관리자가 sqlcmd
 
 ## 생성 문서 커밋하기
 
-앱 루트에서 평가 보고서, 현대화 지침과 계획 문서만 스테이징합니다. Modernize CLI가 계획 문서를 먼저 커밋했다면 남은 변경만 스테이징됩니다. 커밋할 변경을 검토하고 앱 외부 파일이나 비밀정보가 있으면 제외합니다.
+앱 루트에서 평가 보고서, 현대화 지침과 계획 문서만 스테이징합니다. Modernize CLI가 만든 `.github/modernize/.gitignore`가 지침과 계획 문서를 제외할 수 있으므로 `-f`로 추가합니다. Modernize CLI가 계획 문서를 먼저 커밋했다면 남은 변경만 스테이징됩니다. 커밋할 변경을 검토하고 앱 외부 파일이나 비밀정보가 있으면 제외합니다.
 
 ```powershell
 # PowerShell
-git add .github/modernize/assessment .github/modernize/rulebook .github/modernize/modernization-plan
+git add -f .github/modernize/assessment .github/modernize/rulebook .github/modernize/modernization-plan
 git status --short
 git diff --cached --stat
 git diff --cached

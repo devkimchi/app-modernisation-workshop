@@ -330,6 +330,10 @@ try {
     Assert-DeploymentFailure { Set-JavaItTargets @{} } 'noninteractive IT target save'
     Assert-Deployment ($script:Saved.Count -eq 0) 'declined or noninteractive save changes nothing'
     Reset-Deployment
+    $script:Azure.Azd.Remove('AZURE_RESOURCE_GROUP')
+    Set-JavaItTargets @{}
+    Assert-Deployment ($script:Saved.Count -eq 9 -and $script:Saved['AZURE_RESOURCE_GROUP'] -eq 'rg-tagged') 'discovered resource group saved when azd lacks it'
+    Reset-Deployment
     $script:Azure.Queues = @('orders', 'orders-it')
     $script:Azure.Apps[0].env += 'Endpoint=sb://sb-fixture.servicebus.windows.net/;EntityPath=orders'
     Set-JavaItTargets @{}

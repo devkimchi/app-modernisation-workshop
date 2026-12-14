@@ -58,22 +58,22 @@ jd_context() {
     JD_SUBSCRIPTION=$(jd_value AZURE_SUBSCRIPTION_ID) || return
     JD_ENVIRONMENT=$(jd_value AZURE_ENV_NAME) || return
     jd_tool az account show --subscription "$JD_SUBSCRIPTION" --query id --output tsv >/dev/null || return
+    JD_AZD_GROUP=$(jd_optional_value AZURE_RESOURCE_GROUP)
     if [[ -n "${JD_OPT_RESOURCE_GROUP:-}" ]]; then
         JD_GROUP="$JD_OPT_RESOURCE_GROUP"
         source=--resource-group
-    else
-        JD_GROUP=$(jd_optional_value AZURE_RESOURCE_GROUP)
+    elif [[ -n "$JD_AZD_GROUP" ]]; then
+        JD_GROUP="$JD_AZD_GROUP"
         source='azd value AZURE_RESOURCE_GROUP'
-        if [[ -z "$JD_GROUP" ]]; then
-            tag="azd-env-name=$JD_ENVIRONMENT"
-            source="resource group tag $tag"
-            groups=$(jd_tool az group list --subscription "$JD_SUBSCRIPTION" --tag "$tag" --query '[].name' --output tsv) || return
-            if [[ -z "$(jd_clean <<< "$groups")" ]]; then
-                source="resources tagged $tag"
-                groups=$(jd_tool az resource list --subscription "$JD_SUBSCRIPTION" --tag "$tag" --query '[].resourceGroup' --output tsv) || return
-            fi
-            JD_GROUP=$(jd_select 'resource group' --resource-group "$source" "$groups") || return
+    else
+        tag="azd-env-name=$JD_ENVIRONMENT"
+        source="resource group tag $tag"
+        groups=$(jd_tool az group list --subscription "$JD_SUBSCRIPTION" --tag "$tag" --query '[].name' --output tsv) || return
+        if [[ -z "$(jd_clean <<< "$groups")" ]]; then
+            source="resources tagged $tag"
+            groups=$(jd_tool az resource list --subscription "$JD_SUBSCRIPTION" --tag "$tag" --query '[].resourceGroup' --output tsv) || return
         fi
+        JD_GROUP=$(jd_select 'resource group' --resource-group "$source" "$groups") || return
     fi
     jd_message INFO "Subscription: $JD_SUBSCRIPTION / Environment: $JD_ENVIRONMENT / Resource group: $JD_GROUP ($source)"
 }
@@ -658,21 +658,29 @@ jd_status() {
 
 jd_it_targets() {
     local key variable
+    local -a keys
     jd_context || return
     jd_resolve_server || return
     jd_resolve_database || return
     jd_resolve_blob || return
     jd_resolve_servicebus || return
+    keys=(AZURE_IT_PG_HOST:JD_HOST AZURE_IT_PG_DATABASE:JD_DATABASE AZURE_IT_BLOB_ENDPOINT:JD_BLOB_ENDPOINT
+        AZURE_IT_BLOB_CONTAINER:JD_BLOB_CONTAINER AZURE_IT_SERVICEBUS_NAMESPACE:JD_SERVICEBUS_FQDN
+        AZURE_IT_SERVICEBUS_QUEUE:JD_TEST_QUEUE AZURE_IT_APP_SERVICEBUS_NAMESPACE:JD_SERVICEBUS_FQDN
+        AZURE_IT_APP_SERVICEBUS_QUEUE:JD_APP_QUEUE)
+    # Integration test scripts read the resource group from azd, so store the discovered one when azd lacks it.
+    if [[ -z "$JD_AZD_GROUP" ]]; then
+        keys=(AZURE_RESOURCE_GROUP:JD_GROUP "${keys[@]}")
+    elif [[ "$JD_AZD_GROUP" != "$JD_GROUP" ]]; then
+        jd_message WARN "The azd environment keeps AZURE_RESOURCE_GROUP=$JD_AZD_GROUP, but these targets come from $JD_GROUP."
+    fi
     printf '%s\n' 'Integration test targets to save in the azd environment:'
-    printf '  %s=%s\n' AZURE_IT_PG_HOST "$JD_HOST" AZURE_IT_PG_DATABASE "$JD_DATABASE" \
-        AZURE_IT_BLOB_ENDPOINT "$JD_BLOB_ENDPOINT" AZURE_IT_BLOB_CONTAINER "$JD_BLOB_CONTAINER" \
-        AZURE_IT_SERVICEBUS_NAMESPACE "$JD_SERVICEBUS_FQDN" AZURE_IT_SERVICEBUS_QUEUE "$JD_TEST_QUEUE" \
-        AZURE_IT_APP_SERVICEBUS_NAMESPACE "$JD_SERVICEBUS_FQDN" AZURE_IT_APP_SERVICEBUS_QUEUE "$JD_APP_QUEUE"
+    for key in "${keys[@]}"; do
+        variable="${key#*:}"
+        printf '  %s=%s\n' "${key%%:*}" "${!variable}"
+    done
     jd_confirm 'Save these values to the current azd environment with azd env set? Existing values with the same names are replaced.' || return
-    for key in AZURE_IT_PG_HOST:JD_HOST AZURE_IT_PG_DATABASE:JD_DATABASE AZURE_IT_BLOB_ENDPOINT:JD_BLOB_ENDPOINT \
-        AZURE_IT_BLOB_CONTAINER:JD_BLOB_CONTAINER AZURE_IT_SERVICEBUS_NAMESPACE:JD_SERVICEBUS_FQDN \
-        AZURE_IT_SERVICEBUS_QUEUE:JD_TEST_QUEUE AZURE_IT_APP_SERVICEBUS_NAMESPACE:JD_SERVICEBUS_FQDN \
-        AZURE_IT_APP_SERVICEBUS_QUEUE:JD_APP_QUEUE; do
+    for key in "${keys[@]}"; do
         variable="${key#*:}"
         jd_tool azd env set "${key%%:*}" "${!variable}" >/dev/null || return
     done

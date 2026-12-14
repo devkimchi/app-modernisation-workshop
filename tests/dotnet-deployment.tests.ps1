@@ -82,6 +82,7 @@ function Invoke-WorkshopDeploymentTool {
         'az ad signed-in-user show *' { return $f.SignedIn }
         'az containerapp list *' { return ConvertTo-Json -InputObject @($f.Apps) -Depth 8 -Compress }
         'az identity show *' { return ConvertTo-Json -InputObject $f.Identities[(Get-Argument $Arguments '--ids')] -Compress }
+        'az group list *' { return @('rg-tagged') }
         'az sql server list *' { return ConvertTo-Json -InputObject @($f.Servers) -Depth 4 -Compress }
         'az sql db list *' { return $f.Databases }
         'az sql server ad-admin list *' { return ConvertTo-Json -InputObject @($f.Admins) -Depth 4 -Compress }
@@ -234,6 +235,10 @@ try {
     $script:Interactive = $false
     Assert-DeploymentFailure { Set-DotnetItTargets @{} } 'noninteractive IT target save'
     Assert-Deployment ($script:Saved.Count -eq 0) 'noninteractive save changes nothing'
+    Reset-Deployment
+    $script:Azure.Azd.Remove('AZURE_RESOURCE_GROUP')
+    Set-DotnetItTargets @{}
+    Assert-Deployment ($script:Saved.Count -eq 9 -and $script:Saved['AZURE_RESOURCE_GROUP'] -eq 'rg-tagged') 'discovered resource group saved when azd lacks it'
 
     $outside = Join-Path $fixture 'outside'
     $null = New-Item -ItemType Directory -Path $outside

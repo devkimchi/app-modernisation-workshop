@@ -104,25 +104,26 @@ function Get-WorkshopDeploymentContext {
     $context.Subscription = Get-WorkshopAzdValue AZURE_SUBSCRIPTION_ID
     $context.Environment = Get-WorkshopAzdValue AZURE_ENV_NAME
     $null = Invoke-WorkshopDeploymentTool az @('account', 'show', '--subscription', $context.Subscription, '--query', 'id', '--output', 'tsv')
+    $context.AzdGroup = Get-WorkshopAzdValue AZURE_RESOURCE_GROUP -Optional
     if ($Options['ResourceGroup']) {
         $context.Group = "$($Options['ResourceGroup'])"
         $source = '-ResourceGroup'
     }
-    else {
-        $context.Group = Get-WorkshopAzdValue AZURE_RESOURCE_GROUP -Optional
+    elseif ($context.AzdGroup) {
+        $context.Group = $context.AzdGroup
         $source = 'azd value AZURE_RESOURCE_GROUP'
-        if (-not $context.Group) {
-            $tag = "azd-env-name=$($context.Environment)"
-            $source = "resource group tag $tag"
-            $groups = @(Get-WorkshopLines (Invoke-WorkshopDeploymentTool az @('group', 'list', '--subscription', $context.Subscription,
-                '--tag', $tag, '--query', '[].name', '--output', 'tsv')))
-            if (-not $groups.Count) {
-                $source = "resources tagged $tag"
-                $groups = @(Invoke-WorkshopDeploymentTool az @('resource', 'list', '--subscription', $context.Subscription,
-                    '--tag', $tag, '--query', '[].resourceGroup', '--output', 'tsv'))
-            }
-            $context.Group = Select-WorkshopCandidate 'resource group' $groups '-ResourceGroup' $source
+    }
+    else {
+        $tag = "azd-env-name=$($context.Environment)"
+        $source = "resource group tag $tag"
+        $groups = @(Get-WorkshopLines (Invoke-WorkshopDeploymentTool az @('group', 'list', '--subscription', $context.Subscription,
+            '--tag', $tag, '--query', '[].name', '--output', 'tsv')))
+        if (-not $groups.Count) {
+            $source = "resources tagged $tag"
+            $groups = @(Invoke-WorkshopDeploymentTool az @('resource', 'list', '--subscription', $context.Subscription,
+                '--tag', $tag, '--query', '[].resourceGroup', '--output', 'tsv'))
         }
+        $context.Group = Select-WorkshopCandidate 'resource group' $groups '-ResourceGroup' $source
     }
     Write-WorkshopDeploymentMessage INFO "Subscription: $($context.Subscription) / Environment: $($context.Environment) / Resource group: $($context.Group) ($source)"
     return $context
@@ -431,11 +432,18 @@ function Resolve-WorkshopBlob {
 }
 
 function Save-WorkshopItTargets {
-    param([Collections.IDictionary]$Values)
+    param($Context, [Collections.IDictionary]$Values)
+    $all = [ordered]@{}
+    # Integration test scripts read the resource group from azd, so store the discovered one when azd lacks it.
+    if (-not $Context.AzdGroup) { $all['AZURE_RESOURCE_GROUP'] = $Context.Group }
+    elseif ($Context.AzdGroup -ne $Context.Group) {
+        Write-WorkshopDeploymentMessage WARN "The azd environment keeps AZURE_RESOURCE_GROUP=$($Context.AzdGroup), but these targets come from $($Context.Group)."
+    }
+    foreach ($entry in $Values.GetEnumerator()) { $all[$entry.Key] = $entry.Value }
     Write-Host 'Integration test targets to save in the azd environment:'
-    foreach ($entry in $Values.GetEnumerator()) { Write-Host "  $($entry.Key)=$($entry.Value)" }
+    foreach ($entry in $all.GetEnumerator()) { Write-Host "  $($entry.Key)=$($entry.Value)" }
     Confirm-WorkshopDeploymentChange 'Save these values to the current azd environment with azd env set? Existing values with the same names are replaced.'
-    foreach ($entry in $Values.GetEnumerator()) {
+    foreach ($entry in $all.GetEnumerator()) {
         $null = Invoke-WorkshopDeploymentTool azd @('env', 'set', $entry.Key, "$($entry.Value)")
     }
     Write-WorkshopDeploymentMessage PASS 'Saved the integration test targets. Review data access, network and cost before running the tests.'

@@ -173,7 +173,7 @@ function Set-JavaItTargets {
     Resolve-JavaPostgresDatabase $context
     $blob = Resolve-WorkshopBlob $context
     $bus = Resolve-WorkshopServiceBus $context
-    Save-WorkshopItTargets ([ordered]@{
+    Save-WorkshopItTargets $context ([ordered]@{
         AZURE_IT_PG_HOST = $context.HostName
         AZURE_IT_PG_DATABASE = $context.Database
         AZURE_IT_BLOB_ENDPOINT = $blob.Endpoint

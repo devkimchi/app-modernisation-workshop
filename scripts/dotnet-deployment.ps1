@@ -151,7 +151,7 @@ function Set-DotnetItTargets {
     Resolve-DotnetSqlDatabase $context
     $blob = Resolve-WorkshopBlob $context
     $bus = Resolve-WorkshopServiceBus $context
-    Save-WorkshopItTargets ([ordered]@{
+    Save-WorkshopItTargets $context ([ordered]@{
         AZURE_IT_SQL_SERVER = $context.HostName
         AZURE_IT_SQL_DATABASE = $context.Database
         AZURE_IT_BLOB_ENDPOINT = $blob.Endpoint

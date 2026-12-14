@@ -333,6 +333,10 @@ for expected in AZURE_IT_PG_HOST=pg-fixture.postgres.database.azure.com AZURE_IT
     PASSED=$((PASSED + 1))
 done
 [[ "$(grep -c '' "$SAVED")" == 8 ]] || fail_test 'eight integration test values saved'
+CASE_NAME=tag-group; : > "$SAVED"; run_case pass it-targets
+grep -Fxq AZURE_RESOURCE_GROUP=rg-tagged "$SAVED" && [[ "$(grep -c '' "$SAVED")" == 9 ]] || fail_test 'discovered resource group saved when azd lacks it'
+PASSED=$((PASSED + 1))
+CASE_NAME=success
 for CASE_NAME in declined noninteractive; do
     : > "$SAVED"
     run_case fail it-targets

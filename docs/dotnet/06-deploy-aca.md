@@ -69,7 +69,7 @@ Azure CLI와 azd의 로그인은 별개입니다. 필요한 경우 참가자가 
 # PowerShell
 az login
 azd auth login
-az account show --query "{name:name,id:id}" --output table
+az account show --query "{name:name,subscriptionId:id}" --output table
 azd auth login --check-status
 ```
 
@@ -116,7 +116,7 @@ azd provision
 ```powershell
 # PowerShell
 $rg = azd env get-value AZURE_RESOURCE_GROUP
-az resource list --resource-group $rg --query "[].{name:name,type:type}" --output table
+az resource list --resource-group $rg --query "[].{name:name,resourceType:type}" --output table
 ```
 
 목록을 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 승인한 리소스와 대조합니다. 프로비저닝이 실패했거나 이름이 비어 있거나 필요한 리소스가 없으면 원인을 해결한 뒤 진행합니다. `AZURE_RESOURCE_GROUP` 값이 없다는 오류가 나오면 Azure 포털에서 `azd-env-name` 태그가 이번 환경명과 같은 리소스 그룹을 확인합니다. 이후 스크립트도 같은 방법으로 리소스 그룹을 찾습니다.

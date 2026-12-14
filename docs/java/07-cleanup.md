@@ -37,7 +37,7 @@ azd env get-value AZURE_SUBSCRIPTION_ID
 ```
 
 ```bash
-az account show --query "{name:name,id:id}" --output table
+az account show --query "{name:name,subscriptionId:id}" --output table
 ```
 
 두 구독 중 하나라도 승인한 본인 실습 구독과 다르거나 값을 확인하지 못하면 중단합니다. 다음 명령으로 리소스 그룹을 확인합니다.
@@ -59,7 +59,7 @@ $rg
 
 ```bash
 az group show --name "$rg" --query "{name:name,id:id,tags:tags}" --output json
-az resource list --resource-group "$rg" --query "[].{name:name,type:type}" --output table
+az resource list --resource-group "$rg" --query "[].{name:name,resourceType:type}" --output table
 ```
 
 위 명령이 모두 성공하면 구독, 리소스 그룹과 리소스가 삭제를 승인한 본인 실습 대상인지 확인합니다. 공유 리소스, 다른 환경 또는 기존 서비스가 포함되어 있으면 실행하지 않습니다. 확인을 마친 경우에만 다음 명령을 실행하고, 삭제 확인 메시지를 읽고 직접 승인합니다.

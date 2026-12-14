@@ -102,7 +102,7 @@ sdk install java "<목록에서-선택한-식별자>"
 az login
 az account list --output table
 az account set --subscription "<본인-구독-ID>"
-az account show --query "{name:name,id:id,tenantId:tenantId}" --output table
+az account show --query "{name:name,subscriptionId:id,tenantId:tenantId}" --output table
 az extension add --name containerapp --upgrade
 azd auth login
 azd auth login --check-status

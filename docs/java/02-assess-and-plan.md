@@ -50,7 +50,7 @@ modernize --model auto
 
 > [!NOTE]
 >
-> - 처음 실행하면 현재 폴더를 신뢰할지 묻는 화면이 나타날 수 있습니다. 표시된 경로가 앱 루트인지 확인한 뒤 신뢰를 선택합니다.
+> - 실행할 때 현재 폴더를 신뢰할지 묻는 `Trust this folder?` 화면이 나타날 수 있습니다. 표시된 경로가 앱 루트인지 확인한 뒤 `Yes, this time only`를 선택합니다.
 > - 이전에 평가를 실행해 `~/.modernize/assessment-config.yaml`이 있으면 `Choose source type` 다음에 저장된 설정(**Assessment Configuration**)이 먼저 표시됩니다. **Reconfigure**를 선택해 위 표의 값으로 다시 설정합니다.
 
 평가가 끝나면 다음 화면에서 계획을 바로 생성하지 않고 메인 메뉴로 돌아갑니다.

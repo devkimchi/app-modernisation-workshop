@@ -45,11 +45,23 @@ modernize
 | Select a plan | `modernization-plan` (dotnet) |
 | Execute the plan | 선택 |
 
-화면의 안내에 따라 계획을 선택하고 `Enter`를 눌러 실행합니다. 이후 에이전트가 질문하면 내용을 읽고 권장 옵션을 선택하거나 직접 답변합니다.
+`Select a plan`에서 `Enter`를 누르고, 계획 목록에서 `Space`로 `modernization-plan`을 선택한 뒤 `Enter`를 누릅니다. 이어서 `Execute the plan`을 선택하고 `Enter`를 눌러 실행합니다. 이후 에이전트가 질문하면 내용을 읽고 권장 옵션을 선택하거나 직접 답변합니다.
 
 > [!CAUTION]
 >
 > 실행이 중간에 멈추고 더 이상 진행되지 않을 수 있습니다. 이때는 Copilot app에서 원인을 확인하고 문제를 해결한 뒤 계속 진행합니다.
+
+## 스냅샷 적용
+
+승인한 계획을 실행하는 데 시간이 오래 걸리면 준비된 스냅샷을 대신 사용할 수 있습니다. Modernize CLI를 종료하고 워크숍 저장소 루트에서 스냅샷 적용 스크립트를 실행합니다.
+
+```powershell
+# PowerShell
+./scripts/apply-dotnet-03-snapshot.ps1
+cd dotnet
+```
+
+스냅샷 이동이 실패하면 출력된 오류를 확인하고, 해당 폴더를 사용하는 프로그램을 종료한 뒤 다시 실행합니다.
 
 ## 업그레이드 결과 검증
 

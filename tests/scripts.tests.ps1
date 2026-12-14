@@ -493,6 +493,8 @@ ${function:Resolve-ContainerEngine}
     }
     & (Join-Path $PSHOME 'pwsh') -NoProfile -File (Join-Path $PSScriptRoot 'java-deployment.tests.ps1')
     Assert-True ($LASTEXITCODE -eq 0) 'Java deployment helper suite'
+    & (Join-Path $PSHOME 'pwsh') -NoProfile -File (Join-Path $PSScriptRoot 'dotnet-deployment.tests.ps1')
+    Assert-True ($LASTEXITCODE -eq 0) '.NET deployment helper suite'
     Write-Host "PASS: $script:Passed PowerShell assertions"
 }
 finally {

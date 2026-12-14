@@ -104,12 +104,13 @@ Azure 연동 코드와 테스트를 검토해 줘. 파일을 변경하거나 명
 - 실제 Azure 연결 테스트는 별도 테스트 프로젝트로 분리하고 솔루션의 기본 `dotnet test`에서는 실행되지 않게 해 줘. 앱 루트의 `scripts/run-azure-it.ps1`로만 명시적으로 실행해 줘.
 - 스크립트로 실행할 때 필수 대상이 없거나 연결에 실패하면 실패로 보고해 줘. 테스트가 없거나 모두 건너뛴 경우도 성공으로 처리하지 마.
 - 테스트 대상은 `AZURE_IT_SQL_SERVER`, `AZURE_IT_SQL_DATABASE`, `AZURE_IT_BLOB_ENDPOINT`, `AZURE_IT_BLOB_CONTAINER`, `AZURE_IT_SERVICEBUS_NAMESPACE`, `AZURE_IT_SERVICEBUS_QUEUE` 환경 변수로 받아 줘. 값이 누락되거나 비어 있거나 `<...>` 형태이면 연결하지 마.
+- `AZURE_IT_*` 값은 배포 단계에서 워크숍의 `../scripts/set-dotnet-it-targets.ps1`이 실제 리소스에서 찾아 azd 환경에 저장해. Bicep 출력이나 다른 이름의 값으로 대신하지 말고, 값이 없으면 이 스크립트를 먼저 실행하도록 안내한 뒤 중단해 줘.
 - 로컬 테스트에서는 `AzureCliCredential`로 Azure CLI에 로그인한 계정만 사용하고 다른 자격 증명으로 대체하지 마. Azure SQL에는 해당 계정의 Entra 토큰으로 TLS 연결해 줘. 토큰은 메모리에서만 사용하고 출력하거나 저장하지 마.
 - 앱 루트에 `scripts/run-azure-it.ps1`을 만들어 줘. 이미 같은 파일이 있으면 덮어쓰지 말고 보고해 줘. 스크립트는 앱 루트에서 직접 실행하고 현재 셸의 환경을 변경하지 않아야 해.
 - 스크립트는 UTF-8 BOM과 LF를 유지해 줘. 스크립트 위치를 기준으로 `../../scripts/powershell-bootstrap.ps1`을 불러오고, `Initialize-WorkshopScript`로 Windows PowerShell 5.1에서 PowerShell 7로 실행을 위임해 줘. 설치 승인 옵션은 사용하지 말고 PowerShell 7이 없으면 종료해 줘.
 - 스크립트가 .NET 10 SDK를 사용하는지 확인해 줘. 직접 실행해도 환경 변수가 호출자 프로세스에 남지 않도록 변경 전 값을 보존하고 실패 시에도 복원해 줘. 통합 테스트 프로젝트가 실제로 실행되는지 확인하고 명령 실패나 누락을 명시적으로 보고해 줘.
 - `az account show`와 `azd env get-value`로 현재 Azure CLI 사용자, 구독, 리소스 그룹과 테스트 대상 값을 조회해 줘. Azure CLI에 로그인한 사용자 계정만 지원하고 다른 계정 유형이면 중단해 줘. azd와 Azure CLI 구독이 다르거나 값이 없으면 중단하고 다른 구독으로 전환하지 마.
-- `AZURE_IT_APP_SERVICEBUS_NAMESPACE`와 `AZURE_IT_APP_SERVICEBUS_QUEUE` 출력으로 앱 큐를 확인해 줘. 테스트 큐가 같은 네임스페이스의 앱 큐와 같으면 중단해 줘. 테스트 대상, 앱 큐, 사용자, 구독, 리소스 그룹, 데이터 읽기와 쓰기 범위, 정리 필요성을 표시하되 토큰이나 비밀은 표시하지 마.
+- `AZURE_IT_APP_SERVICEBUS_NAMESPACE`와 `AZURE_IT_APP_SERVICEBUS_QUEUE` 값으로 앱 큐를 확인해 줘. 테스트 큐가 같은 네임스페이스의 앱 큐와 같으면 중단해 줘. 테스트 대상, 앱 큐, 사용자, 구독, 리소스 그룹, 데이터 읽기와 쓰기 범위, 정리 필요성을 표시하되 토큰이나 비밀은 표시하지 마.
 - 참가자가 실제 대상, Azure CLI 사용자의 DB 접근 권한, 네트워크, 비용과 데이터 변경 범위를 확인하도록 해 줘. 대화형 터미널에서 명시적으로 동의한 경우에만 통합 테스트를 실행해 줘. CI나 비대화형 환경에서는 자동 승인하지 말고 테스트를 실행하지 않은 채 실패로 종료해 줘.
 - 실행할 때마다 새 테스트 결과를 확인해 DB, Blob, Service Bus 테스트가 각각 실행되고 성공했는지 검증해 줘. 테스트 실패, 결과 누락 또는 건너뛰기는 성공으로 처리하지 말고 종료 코드에 반영해 줘. 기존 테스트 결과와 사용자 데이터를 삭제하거나 덮어쓰지 마.
 - 스크립트의 성공, 조회 실패, 구독 불일치, 앱 큐와 테스트 큐 충돌, 사용자 거부, 비대화형 실행과 테스트 실패를 가짜 명령으로 검증해 줘. 실제 Azure 연결과 로그인, 리소스 생성, DB 변경, 배포, 설치는 하지 마.

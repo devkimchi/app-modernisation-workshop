@@ -34,7 +34,7 @@ Git 변경 목록에서 `dotnet/` 앱 밖의 파일(예: `docs/`, `scripts/`)이
 
 다음 프롬프트로 생성된 배포 산출물에 요구사항이 반영됐는지 확인합니다. 이미 생성된 산출물은 `azd init --from-code`로 다시 생성하지 않습니다.
 
-DB 초기화 절차는 [실습 6: azd로 ACA에 배포하기](06-deploy-aca.md)에서 로컬 PC의 `sqlcmd`로 실행하는 것을 기준으로 검토합니다.
+DB 초기화는 [실습 6: azd로 ACA에 배포하기](06-deploy-aca.md)에서 사용하는 `../scripts/`의 초기화 스크립트를 기준으로 검토합니다.
 
 ```text
 `.github/modernize/rulebook/`과 실제 Azure 연동 코드 및 환경 변수 정의를 읽고
@@ -50,20 +50,19 @@ DB 초기화 절차는 [실습 6: azd로 ACA에 배포하기](06-deploy-aca.md)�
 - **Azure 리소스와 권한:** Bicep에 ACR Basic, ACA 환경, Log Analytics, Azure SQL Database, Service Bus 큐, 비공개 Blob, 웹 앱의 사용자 할당 관리 ID와 최소 권한이 정의되어 있는지 확인해 줘. Data Protection 키를 보존할 비공개 Blob 컨테이너와 권한도 확인해 줘.
   ACR에서 이미지를 가져올 때 관리자 계정이 아니라 관리 ID를 사용하는지 확인해 줘. 로컬에서 `azd`를 실행하는 계정의 이미지 푸시 권한도 별도로 설명해야 해.
   `az acr build`, ACR Tasks와 원격 빌드는 사용하지 않아야 해.
-- **출력과 제외 파일:** `AZURE_CONTAINER_REGISTRY_ENDPOINT`, `AZURE_RESOURCE_GROUP`, `AZURE_WEB_APP_NAME`, `WEB_URI` 출력과 azd가 서비스를 찾는 데 사용하는 `azd-service-name` 태그 또는 `resourceName`을 확인해 줘.
+- **azd 출력과 제외 파일:** azd가 이미지를 게시할 때 사용하는 `AZURE_CONTAINER_REGISTRY_ENDPOINT` 출력과, 서비스를 찾는 데 사용하는 `azd-service-name` 태그 또는 `resourceName`을 확인해 줘.
   Bicep과 `azure.yaml`의 서비스 이름, 태그와 리소스 이름을 대조해 줘. `.azure/`, 비밀정보가 담긴 파일과 빌드 산출물이 Git 및 이미지 빌드 컨텍스트에서 제외되는지도 확인해 줘.
-- **통합 테스트 출력:** `AZURE_IT_SQL_SERVER`, `AZURE_IT_SQL_DATABASE`, `AZURE_IT_BLOB_ENDPOINT`, `AZURE_IT_BLOB_CONTAINER`, `AZURE_IT_SERVICEBUS_NAMESPACE`, `AZURE_IT_SERVICEBUS_QUEUE`가 실제 프로비저닝된 테스트 대상을 가리키는지 확인해 줘. 이 값들은 비밀정보 없이 azd 환경에 출력되어야 해.
-  스크립트가 앱 큐와 대조할 수 있도록 `AZURE_IT_APP_SERVICEBUS_NAMESPACE`와 `AZURE_IT_APP_SERVICEBUS_QUEUE` 출력도 확인해 줘. 실제 앱의 큐 설정과 일치해야 해.
-  SQL 서버와 Service Bus 네임스페이스는 FQDN, Blob 엔드포인트는 `https://` URL이어야 해. 큐는 앱의 메시지를 소비하지 않는 테스트 전용 큐여야 해.
-  없는 출력이나 리소스는 누락으로 보고하고, 새 리소스와 권한이 필요한 이유 및 비용을 별도로 제시해 줘. 리소스를 만들거나 권한을 변경하지 마.
-- **DB 초기화:** 워크숍에서는 로컬 PC의 Azure CLI에 로그인한 Entra 관리자가 Go 버전의 `sqlcmd`로 스키마와 초기 데이터 생성, DB 사용자 생성과 권한 부여를 모두 수행해야 해. 별도 실행 호스트나 `az login --identity`를 요구하지 않는지 확인해 줘.
-  Bicep이 Azure SQL 서버의 Microsoft Entra 관리자를 이 계정으로 설정하는지, 초기화 SQL과 README, 관련 테스트가 이 방식과 일치하는지 확인해 줘.
-  웹 앱은 사용자 할당 관리 ID로 연결해야 해. 이 관리 ID의 DB 사용자에는 데이터 조회, 추가, 수정, 삭제 권한만 허용하고 스키마 생성이나 테이블 변경 권한은 주지 마.
-  관리 ID의 DB 사용자를 만들 때 서버에 Microsoft Graph 조회 권한이 필요한지 확인하고, 필요하다면 권한을 늘리지 않고 사용할 수 있는 방법을 제시해 줘.
+- **통합 테스트 대상:** 앱 큐와 같은 Service Bus 네임스페이스에 앱의 메시지를 소비하지 않는 테스트 전용 큐가 있는지 확인해 줘. 앱 큐 이름은 Container App 환경 변수나 앱 설정에서 확인할 수 있어야 해.
+  Blob은 테스트 전용 컨테이너를 권장해. 없으면 테스트가 앱 컨테이너를 함께 쓰므로 테스트 데이터에 고유한 이름을 써야 해. Data Protection 키 컨테이너는 테스트에 쓰지 마.
+  `AZURE_IT_*` 값은 배포 단계에서 워크숍의 `../scripts/set-dotnet-it-targets.ps1`이 실제 리소스에서 찾아 azd 환경에 저장하므로 Bicep 출력으로 만들지 않아도 돼.
+  없는 리소스는 누락으로 보고하고, 새 리소스와 권한이 필요한 이유 및 비용을 별도로 제시해 줘. 리소스를 만들거나 권한을 변경하지 마.
+- **DB 초기화:** 워크숍에서는 로컬 PC의 Azure CLI에 로그인한 Entra 관리자가 `../scripts/initialize-dotnet-db.ps1`로 Go 버전의 `sqlcmd`를 실행해 테이블과 초기 데이터 생성, DB 사용자 생성과 권한 부여를 수행해. Bicep이 Azure SQL 서버의 Microsoft Entra 관리자를 이 계정으로 설정하는지, 별도 실행 호스트나 `az login --identity`를 요구하지 않는지 확인해 줘.
+  웹 앱 관리 ID의 DB 사용자는 워크숍 SQL이 client ID로 만들고 `db_datareader`와 `db_datawriter`에 추가해. 서버에 Microsoft Graph 조회 권한을 추가로 주지 않아도 돼. 웹 앱 관리 ID에는 스키마 변경 권한이 없으므로 앱이 시작할 때 마이그레이션이나 `EnsureCreated`로 스키마를 바꾸지 않아야 해.
   새 데모 DB만 대상으로 하고 기존 DB를 삭제하거나 덮어쓰지 않는지도 확인해 줘. 컨트롤 플레인의 RBAC 권한만으로 DB 인증이 가능하다고 판단하지 말고, 실제 DB 작업도 실행하지 마.
-- **DB 초기화 절차:** 초기화 SQL은 `infra/db/`에 두고, `infra/db/README.md`에 실행 순서와 정확한 `sqlcmd` 명령을 적어야 해. 절차에 필요한 azd 출력 `AZURE_RESOURCE_GROUP`, `AZURE_SQL_SERVER_NAME`, `AZURE_SQL_DATABASE_NAME`, `AZURE_WEB_IDENTITY_NAME`이 실제 리소스와 연결되는지 확인해 줘.
-  DB 이름과 관리 ID 이름은 `sqlcmd` 변수로 전달하고 SQL에서 식별자를 안전하게 인용해야 해. 재실행 시 동작과 SQL 오류 시 중단 방식이 README 및 관련 테스트와 일치하는지 확인해 줘.
-  초기화 후 테이블과 초기 데이터, 웹 앱 관리 ID의 유효 권한을 확인하는 쿼리도 안내에 있어야 해. 실제 SQL은 실행하지 마.
+- **DB 초기화 스크립트 연동:** 초기화 스크립트는 Bicep 출력 이름 대신 azd 환경과 리소스 그룹의 실제 리소스에서 대상을 찾아. 리소스 그룹에 Azure SQL 서버와 앱 DB가 하나씩 있는지, 웹 앱에 외부 ingress와 사용자 할당 관리 ID가 있는지 확인해 줘. 서버나 DB가 여러 개라면 앱 환경 변수의 값(연결 문자열 포함)으로 구분할 수 있어야 해.
+  이미지 가져오기용 관리 ID를 따로 둔다면 앱 환경 변수에 앱용 관리 ID의 client ID가 있어야 해.
+  `infra/` 아래의 초기화 SQL에는 테이블, 인덱스와 초기 데이터만 남겨 줘. DB 사용자와 역할 관리, `GRANT` 같은 권한 문, `<...>` 자리 표시자, `$(변수)`나 `:setvar` 같은 sqlcmd 명령과 `USE` 문은 워크숍 스크립트가 처리하거나 허용하지 않으므로 넣지 마.
+  SQL 파일이 여러 개면 파일 이름 앞의 번호(`001-`, `002-`)로 실행 순서를 나타내 줘. 재실행해도 안전한지, SQL 오류 시 중단 방식이 README 및 관련 테스트와 일치하는지 확인해 줘. 실제 SQL은 실행하지 마.
 - **네트워크와 비용:** 로컬 PC와 ACA에서 DB까지의 네트워크 경로, 구독, 리전, SKU, 비용과 권한을 검토해 줘.
   공개 네트워크를 사용하는 DB는 확인된 클라이언트와 송신(egress) IP만 허용해야 해. ACA 인바운드 고정 IP를 송신 IP로 간주하지 마.
   경로를 확인할 수 없으면 누락 사항, 대안과 비용 승인 필요성을 보고해 줘.

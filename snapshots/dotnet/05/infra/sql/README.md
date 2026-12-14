@@ -19,7 +19,7 @@
 
 스크립트는 Go 버전의 `sqlcmd`로 다음 SQL을 차례로 실행합니다.
 
-1. `../scripts/dotnet-db-users.sql`: 웹 앱 관리 ID의 DB 사용자를 client ID로 만들고 `db_datareader`와 `db_datawriter`에 추가합니다. 서버에 Microsoft Graph 조회 권한이 필요하지 않습니다.
+1. `../scripts/dotnet-db-users.sql`: 웹 앱의 시스템 할당 관리 ID에 대한 DB 사용자를 만들고 `db_datareader`와 `db_datawriter`에 추가합니다. 사용자 이름은 Container App 이름이고, SID에는 관리 ID 서비스 주체의 애플리케이션 ID(appId)를 씁니다. 서버에 Microsoft Graph 조회 권한이 필요하지 않습니다.
 2. 이 폴더의 SQL을 파일 이름의 번호 순서로 실행합니다.
 3. `../scripts/dotnet-db-permissions.sql`: 사용자, 역할, 개별 권한과 앱 테이블을 확인합니다.
 

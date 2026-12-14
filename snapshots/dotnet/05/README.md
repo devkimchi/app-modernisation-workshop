@@ -65,20 +65,21 @@ dotnet run -e ASPNETCORE_ENVIRONMENT=Development -e "ConnectionStrings__DefaultC
 
 ## Azure 설정
 
-ACA에서는 `infra/resources.bicep`이 다음 환경 변수를 설정합니다. 값에는 비밀정보가 없습니다.
+ACA에서는 Bicep(`infra/resources.bicep`, `infra/web-app.bicep`)이 다음 환경 변수를 설정합니다. 값에는 비밀정보가 없습니다.
 
 | 환경 변수 | 설명 |
 | --- | --- |
-| `ConnectionStrings__DefaultConnection` | Azure SQL 연결 문자열(`Authentication=Active Directory Default;Encrypt=True;TrustServerCertificate=False`) |
+| `ConnectionStrings__DefaultConnection` | Azure SQL 연결 문자열(`Authentication=Active Directory Managed Identity;Encrypt=True;TrustServerCertificate=False`). `User Id`가 없으므로 웹 앱의 시스템 할당 관리 ID를 사용합니다. |
 | `ServiceBus__FullyQualifiedNamespace` | Service Bus 네임스페이스 호스트 이름(`<namespace>.servicebus.windows.net`) |
 | `ServiceBus__QueueName` | 알림 큐 이름. 기본값 `notifications` |
 | `ServiceBus__MaxDeliveryAttempts` | dead-letter로 보내기 전 최대 처리 시도 수. 큐의 `maxDeliveryCount` 이하로 지정합니다. 기본값 5 |
 | `BlobStorage__ServiceUri` | Blob 서비스 엔드포인트(`https://<account>.blob.core.windows.net/`) |
 | `BlobStorage__TeachingMaterialsContainer` | 교재 이미지 컨테이너. 기본값 `teaching-materials` |
 | `BlobStorage__DataProtectionContainer` | Data Protection 키 컨테이너. 기본값 `dataprotection` |
-| `AZURE_CLIENT_ID` | 앱이 사용할 사용자 할당 관리 ID의 클라이언트 ID |
 | `ASPNETCORE_HTTP_PORTS` | 앱의 수신 포트 `8080`. Container App 수신(ingress)의 대상 포트와 같아야 합니다. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | ACA 수신에서 전달한 HTTPS 정보를 사용합니다(`true`). |
+
+웹 앱은 Container App의 시스템 할당 관리 ID를 사용하므로 `AZURE_CLIENT_ID`를 설정하지 않습니다.
 
 다음 설정은 지정하지 않으면 기본값을 사용합니다.
 
@@ -95,19 +96,21 @@ ACA에서는 `infra/resources.bicep`이 다음 환경 변수를 설정합니다.
 
 | 대상 | Development | 그 외 환경(ACA) |
 | --- | --- | --- |
-| Service Bus, Blob, Data Protection | 개발 도구 로그인. `DefaultAzureCredential`에서 Environment, Workload Identity, Managed Identity를 제외하고 Visual Studio, Visual Studio Code, Azure CLI, Azure PowerShell, Azure Developer CLI 순서로 시도합니다. | `ManagedIdentityCredential`. `AZURE_CLIENT_ID`가 있으면 해당 사용자 할당 ID를, 없으면 시스템 할당 ID를 사용합니다. |
-| Azure SQL | 연결 문자열의 `Active Directory Default` | 연결 문자열의 `Active Directory Default` |
+| Service Bus, Blob, Data Protection | 개발 도구 로그인. `DefaultAzureCredential`에서 Environment, Workload Identity, Managed Identity를 제외하고 Visual Studio, Visual Studio Code, Azure CLI, Azure PowerShell, Azure Developer CLI 순서로 시도합니다. | `ManagedIdentityCredential`. `AZURE_CLIENT_ID`가 없으므로 웹 앱의 시스템 할당 ID를 사용합니다. |
+| Azure SQL | 연결 문자열의 `Active Directory Default` | 연결 문자열의 `Active Directory Managed Identity`(`User Id` 없음, 시스템 할당 ID) |
 
-- 자격 증명 선택은 `Infrastructure/AzureCredentialFactory.cs`에 있습니다. 세 서비스가 같은 자격 증명 인스턴스를 공유합니다.
-- SQL의 `Active Directory Default`는 `Microsoft.Data.SqlClient.Extensions.Azure` 패키지가 처리합니다. SqlClient 7.0부터 이 패키지가 없으면 Entra 인증을 사용할 수 없고, 패키지 버전은 `Microsoft.Data.SqlClient`와 같아야 합니다.
-- `Active Directory Default`는 `DefaultAzureCredential` 순서(Environment, Workload Identity, Managed Identity, Visual Studio, Visual Studio Code, Azure CLI, Azure PowerShell, Azure Developer CLI)로 토큰을 찾습니다. ACA에는 클라이언트 비밀이나 연합 토큰 파일이 없으므로 Managed Identity가 `AZURE_CLIENT_ID`의 ID로 토큰을 받을 것으로 예상합니다. 실제 동작은 배포 후 확인합니다.
+- 자격 증명 선택은 `Infrastructure/AzureCredentialFactory.cs`에 있습니다. 세 서비스가 같은 자격 증명 인스턴스를 공유합니다. `AZURE_CLIENT_ID`를 지정한 환경에서만 해당 사용자 할당 ID를 사용합니다.
+- SQL의 Entra 인증은 `Microsoft.Data.SqlClient.Extensions.Azure` 패키지가 처리합니다. SqlClient 7.0부터 이 패키지가 없으면 Entra 인증을 사용할 수 없고, 패키지 버전은 `Microsoft.Data.SqlClient`와 같아야 합니다.
+- 로컬의 `Active Directory Default`는 `DefaultAzureCredential` 순서(Environment, Workload Identity, Managed Identity, Visual Studio, Visual Studio Code, Azure CLI, Azure PowerShell, Azure Developer CLI)로 토큰을 찾습니다. ACA의 `Active Directory Managed Identity`는 개발자 자격 증명을 시도하지 않고 관리 ID로만 토큰을 받습니다. 실제 동작은 배포 후 확인합니다.
 - 코드, 설정과 Git에 키, 비밀번호, SAS를 저장하지 않습니다.
 
 ## 필요한 리소스와 역할
 
-| 리소스 | 앱 관리 ID의 권한 | 비고 |
+웹 앱은 Container App의 시스템 할당 관리 ID를 사용합니다. 이 ID는 Container App과 함께 만들어지고 함께 삭제됩니다.
+
+| 리소스 | 웹 앱 관리 ID의 권한 | 비고 |
 | --- | --- | --- |
-| Azure SQL Database | DB 사용자의 `db_datareader`, `db_datawriter` | ARM 역할이 아니라 DB 내부 권한입니다. DB 초기화 스크립트가 관리 ID의 client ID로 사용자를 만듭니다. |
+| Azure SQL Database | DB 사용자의 `db_datareader`, `db_datawriter` | ARM 역할이 아니라 DB 내부 권한입니다. DB 초기화 스크립트가 Container App 이름으로 DB 사용자를 만들고, SID에는 관리 ID 서비스 주체의 애플리케이션 ID(appId)를 씁니다. |
 | Service Bus 큐 `notifications` | Azure Service Bus Data Sender, Azure Service Bus Data Receiver | 큐 범위. 네임스페이스의 로컬 인증은 사용하지 않습니다. |
 | Blob 컨테이너 `teaching-materials`, `dataprotection` | Storage Blob Data Contributor | 컨테이너 범위. 공개 접근과 공유 키를 사용하지 않습니다. |
 | Container Registry | AcrPull | 이미지 가져오기 |
@@ -127,7 +130,7 @@ ACA에서는 `infra/resources.bicep`이 다음 환경 변수를 설정합니다.
 - 송신이 `SendTimeoutSeconds` 안에 끝나지 않으면 취소합니다. 송신에 실패해도 데이터 변경은 유지됩니다.
 - 앱이 종료되면 처리 중인 메시지를 abandon하고 Service Bus 클라이언트를 정리합니다.
 - 받은 알림은 화면이 가져갈 때까지 앱 인스턴스의 메모리에 있습니다. 재시작하면 아직 표시하지 않은 알림이 사라질 수 있습니다.
-- 그래서 `infra/resources.bicep`은 웹 앱의 복제본을 최대 1개로 제한합니다. 요청이 없으면 복제본이 0개로 줄어들고, 이때도 아직 표시하지 않은 알림이 사라질 수 있습니다.
+- 그래서 `infra/web-app.bicep`은 웹 앱의 복제본을 최대 1개로 제한합니다. 요청이 없으면 복제본이 0개로 줄어들고, 이때도 아직 표시하지 않은 알림이 사라질 수 있습니다.
 
 자세한 내용은 [NOTIFICATION_SYSTEM_README.md](NOTIFICATION_SYSTEM_README.md)와 [SETUP_TESTING_GUIDE.md](SETUP_TESTING_GUIDE.md)를 참고하세요.
 

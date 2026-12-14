@@ -47,8 +47,9 @@ DB 초기화는 [실습 6: azd로 ACA에 배포하기](06-deploy-aca.md)에서 �
 - **Container Apps:** `web`의 HTTP ingress 포트가 앱의 수신 포트(`ASPNETCORE_HTTP_PORTS`)와 일치하는지 확인해 줘.
   readiness와 liveness 프로브를 구분해 외부 서비스 장애가 컨테이너의 반복 재시작으로 이어지지 않는지도 살펴봐 줘. `web`이 scale-to-zero로 설정되어 있다면 콜드 스타트 검증 계획도 확인해 줘.
   초기 프로비저닝용 임시 이미지를 사용한다면 신뢰할 수 있는지, 실제 서비스 이미지로 교체하는 절차가 명시됐는지 확인해 줘. 임시 이미지를 실제 서비스로 오인할 여지도 살펴봐 줘.
-- **Azure 리소스와 권한:** Bicep에 ACR Basic, ACA 환경, Log Analytics, Azure SQL Database, Service Bus 큐, 비공개 Blob, 웹 앱의 사용자 할당 관리 ID와 최소 권한이 정의되어 있는지 확인해 줘. Data Protection 키를 보존할 비공개 Blob 컨테이너와 권한도 확인해 줘.
+- **Azure 리소스와 권한:** Bicep에 ACR Basic, ACA 환경, Log Analytics, Azure SQL Database, Service Bus 큐, 비공개 Blob, 웹 앱의 관리 ID(사용자 할당 또는 시스템 할당)와 최소 권한이 정의되어 있는지 확인해 줘. Data Protection 키를 보존할 비공개 Blob 컨테이너와 권한도 확인해 줘.
   ACR에서 이미지를 가져올 때 관리자 계정이 아니라 관리 ID를 사용하는지 확인해 줘. 로컬에서 `azd`를 실행하는 계정의 이미지 푸시 권한도 별도로 설명해야 해.
+  시스템 할당 관리 ID로 이미지를 가져온다면 앱을 레지스트리 설정 없이 먼저 만들고, AcrPull 역할을 부여한 뒤 레지스트리를 설정하는 순서인지 확인해 줘. 앱을 만들 때 바로 레지스트리를 설정하면 역할이 생기기 전에 레지스트리 인증을 확인해 프로비저닝이 실패해.
   `az acr build`, ACR Tasks와 원격 빌드는 사용하지 않아야 해.
 - **azd 출력과 제외 파일:** azd가 이미지를 게시할 때 사용하는 `AZURE_CONTAINER_REGISTRY_ENDPOINT` 출력과, 서비스를 찾는 데 사용하는 `azd-service-name` 태그 또는 `resourceName`을 확인해 줘.
   Bicep과 `azure.yaml`의 서비스 이름, 태그와 리소스 이름을 대조해 줘. `.azure/`, 비밀정보가 담긴 파일과 빌드 산출물이 Git 및 이미지 빌드 컨텍스트에서 제외되는지도 확인해 줘.

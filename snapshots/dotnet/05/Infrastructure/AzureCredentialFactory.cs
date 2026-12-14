@@ -6,7 +6,8 @@ namespace ContosoUniversity.Infrastructure
     /// <summary>
     /// Credential for Service Bus, Blob Storage and Data Protection.
     /// Development: developer sign-in only (Visual Studio, Visual Studio Code, Azure CLI, Azure PowerShell, Azure Developer CLI).
-    /// Other environments (Azure Container Apps): managed identity only; AZURE_CLIENT_ID selects the user-assigned identity.
+    /// Other environments: managed identity only. The system-assigned identity is used unless AZURE_CLIENT_ID selects
+    /// a user-assigned identity; the Azure Container Apps deployment (infra/) sets no AZURE_CLIENT_ID.
     /// </summary>
     public static class AzureCredentialFactory
     {

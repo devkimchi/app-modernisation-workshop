@@ -18,7 +18,7 @@
 
 다음 항목은 이 테스트로 검증하지 않습니다.
 
-- 배포된 웹 앱의 관리 ID 인증과 연결 문자열의 `Active Directory Default` 경로. 테스트는 Azure CLI 사용자의 토큰을 사용합니다.
+- 배포된 웹 앱의 시스템 할당 관리 ID 인증과 연결 문자열의 `Active Directory Managed Identity` 경로. 테스트는 Azure CLI 사용자의 토큰을 사용합니다.
 - 웹 앱의 화면, 강좌 교재 이미지 프록시(`/Courses/TeachingMaterial/{id}`)와 Data Protection 키
 - 앱 큐의 `NotificationConsumer`(프로세서), abandon, dead-letter, 재전달과 종료 시 동작
 - 원본 앱과의 쿼리 결과 동등성
@@ -30,7 +30,7 @@
 | --- | --- |
 | 구독 | Azure CLI의 현재 구독과 azd 환경의 `AZURE_SUBSCRIPTION_ID`가 같아야 합니다. 스크립트는 구독을 바꾸지 않습니다. |
 | 리소스 | azd 환경의 `AZURE_RESOURCE_GROUP`과 아래 `AZURE_IT_*` 대상. 공용 Azure의 `database.windows.net`, `blob.core.windows.net`, `servicebus.windows.net` 호스트만 지원합니다. |
-| 실행 계정 | `az login`으로 로그인한 사용자 계정(`AzureCliCredential`)만 사용합니다. 서비스 주체와 관리 ID는 지원하지 않습니다. Bicep은 `azd provision`을 실행한 사용자에게 아래 SQL, Blob과 Service Bus 권한을 주므로 `azd auth login`과 같은 사용자로 로그인합니다. 배포된 웹 앱은 사용자 할당 관리 ID(`AZURE_CLIENT_ID`)를 사용하므로 이 결과로 앱 관리 ID의 권한을 확인할 수는 없습니다. |
+| 실행 계정 | `az login`으로 로그인한 사용자 계정(`AzureCliCredential`)만 사용합니다. 서비스 주체와 관리 ID는 지원하지 않습니다. Bicep은 `azd provision`을 실행한 사용자에게 아래 SQL, Blob과 Service Bus 권한을 주므로 `azd auth login`과 같은 사용자로 로그인합니다. 배포된 웹 앱은 Container App의 시스템 할당 관리 ID를 사용하므로 이 결과로 앱 관리 ID의 권한을 확인할 수는 없습니다. |
 | SQL 권한 | 로그인한 사용자의 DB 사용자, `dbo.Notification`의 `INSERT`와 `SELECT`, `sys.dm_exec_connections` 조회 권한(`VIEW DATABASE STATE` 또는 Entra 관리자)이 필요합니다. Bicep은 `azd provision`을 실행한 사용자를 서버의 Entra 관리자로 지정합니다. `../scripts/initialize-dotnet-db.ps1`로 `infra/sql/001-schema.sql`을 적용해 두어야 합니다. 앱은 `dbo.Notification`을 읽지 않으므로 테스트 행은 화면에 나타나지 않습니다. |
 | Blob 권한 | 테스트 컨테이너 범위의 Storage Blob Data Contributor가 필요합니다. Bicep은 테스트 전용 컨테이너 `azure-it`를 만들고 `azd provision`을 실행한 사용자에게 이 범위의 역할만 부여합니다. 웹 앱 관리 ID는 이 컨테이너에 권한이 없습니다. Data Protection 키 컨테이너(`dataprotection`)는 대상으로 쓸 수 없습니다. 앱의 `teaching-materials` 컨테이너를 함께 쓰면 테스트 블롭이 같은 컨테이너에 남습니다. |
 | Service Bus 권한 | 테스트 큐 범위의 Azure Service Bus Data Sender와 Azure Service Bus Data Receiver가 필요합니다. Bicep은 세션을 사용하는(`requiresSession: true`) 테스트 전용 큐 `notifications-it`를 앱 큐와 같은 네임스페이스에 만들고, `azd provision`을 실행한 사용자에게 이 큐 범위의 두 역할만 부여합니다. 웹 앱 관리 ID는 이 큐에 권한이 없습니다. 세션으로 이번 실행의 메시지만 받으므로 큐의 다른 메시지는 소비하지 않습니다. |

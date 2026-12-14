@@ -299,11 +299,13 @@ public class ConfigurationHygieneTests
 
 public class SqlEntraAuthenticationTests
 {
-    // SqlClient 7.0+ resolves "Authentication=Active Directory Default" only when the Azure extension package is present.
-    [Fact]
-    public void ActiveDirectoryDefault_HasAuthenticationProvider()
-        => Assert.NotNull(Microsoft.Data.SqlClient.SqlAuthenticationProvider.GetProvider(
-            Microsoft.Data.SqlClient.SqlAuthenticationMethod.ActiveDirectoryDefault));
+    // SqlClient 7.0+ resolves Entra authentication only when the Azure extension package is present.
+    // Default: local development (appsettings.json). ManagedIdentity: the ACA connection string (system-assigned identity).
+    [Theory]
+    [InlineData(Microsoft.Data.SqlClient.SqlAuthenticationMethod.ActiveDirectoryDefault)]
+    [InlineData(Microsoft.Data.SqlClient.SqlAuthenticationMethod.ActiveDirectoryManagedIdentity)]
+    public void EntraAuthenticationMethod_HasAuthenticationProvider(Microsoft.Data.SqlClient.SqlAuthenticationMethod method)
+        => Assert.NotNull(Microsoft.Data.SqlClient.SqlAuthenticationProvider.GetProvider(method));
 }
 
 public class AzureCredentialFactoryTests

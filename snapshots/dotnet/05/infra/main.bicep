@@ -65,6 +65,5 @@ output SERVICE_WEB_NAME string = resources.outputs.appName
 output SERVICE_WEB_URI string = resources.outputs.appUri
 output SQL_SERVER_FQDN string = resources.outputs.sqlFqdn
 output SQL_DATABASE_NAME string = databaseName
-output APP_IDENTITY_NAME string = resources.outputs.identityName
 output SERVICEBUS_FULLY_QUALIFIED_NAMESPACE string = resources.outputs.sbFqdn
 output BLOB_SERVICE_URI string = resources.outputs.blobUri

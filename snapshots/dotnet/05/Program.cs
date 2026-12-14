@@ -13,7 +13,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(o => o.JsonSerializerOptions.PropertyNamingPolicy = null); // keep PascalCase JSON (notifications.js)
 
-// Azure SQL: connection string uses Authentication=Active Directory Default (managed identity in Azure). No secrets.
+// Azure SQL: Entra authentication from the connection string, no secrets. Active Directory Default locally
+// (developer sign-in); Active Directory Managed Identity without User Id in ACA (system-assigned identity).
 // Schema/seed are applied out-of-band with the SQL in infra/sql/ (never at app startup).
 builder.Services.AddDbContext<SchoolContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"),
@@ -23,7 +24,7 @@ builder.Services.Configure<ServiceBusOptions>(builder.Configuration.GetSection(S
 builder.Services.Configure<BlobStorageOptions>(builder.Configuration.GetSection(BlobStorageOptions.Section));
 
 // One credential for Service Bus, Blob Storage and Data Protection: developer sign-in in Development,
-// managed identity (AZURE_CLIENT_ID) everywhere else. Azure SQL authenticates through its connection string.
+// managed identity everywhere else (system-assigned in ACA). Azure SQL authenticates through its connection string.
 var azureCredential = AzureCredentialFactory.Create(builder.Environment, builder.Configuration);
 builder.Services.AddSingleton<TokenCredential>(azureCredential);
 

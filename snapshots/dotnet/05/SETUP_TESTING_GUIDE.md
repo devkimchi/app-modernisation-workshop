@@ -94,7 +94,7 @@ For production deployment:
 2. **Permissions**: Give the app's managed identity the *Azure Service Bus Data Sender* and *Azure Service Bus Data Receiver* roles on the queue
 3. **Monitoring**: Monitor queue length, dead-lettered messages and message processing
 4. **Duplicates**: Duplicate suppression is kept in memory per app instance; Service Bus duplicate detection is not enabled on the queue
-5. **Single instance**: Received notifications are kept in the memory of the instance that processed them, so `infra/resources.bicep` limits the web app to one replica (`maxReplicas: 1`) and scales it to zero when idle. Notifications that no page has fetched are lost when the replica stops
+5. **Single instance**: Received notifications are kept in the memory of the instance that processed them, so `infra/web-app.bicep` limits the web app to one replica (`maxReplicas: 1`) and scales it to zero when idle. Notifications that no page has fetched are lost when the replica stops
 
 ## Development Tips
 

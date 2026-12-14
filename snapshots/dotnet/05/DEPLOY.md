@@ -9,6 +9,7 @@
 | `azure.yaml` | `web` 서비스. `language: docker`, `host: containerapp`, 앱 루트의 `Dockerfile`과 빌드 컨텍스트, `platform: linux/amd64`, `remoteBuild: false`. 훅은 없습니다. |
 | `Dockerfile` | .NET 10 SDK 이미지로 게시하고 ASP.NET Core 10 Linux 이미지에서 root가 아닌 사용자로 실행합니다. 수신 포트는 `ASPNETCORE_HTTP_PORTS=8080`입니다. |
 | `infra/main.bicep`, `infra/resources.bicep` | 구독 범위로 배포하며 리소스 그룹 `rg-<환경명>`과 아래 리소스를 만듭니다. |
+| `infra/web-app.bicep` | 웹 앱 Container App. 같은 앱을 두 단계로 배포합니다([인프라 구성](infra/README.md)). |
 | `infra/main.bicepparam` | `AZURE_ENV_NAME`, `AZURE_LOCATION`, `SERVICE_WEB_IMAGE_NAME`만 읽습니다. 따로 설정할 azd 값은 없습니다. |
 | `infra/sql/` | DB 초기화 스크립트가 실행하는 테이블과 초기 데이터 SQL([DB 초기화 SQL](infra/sql/README.md)) |
 
@@ -24,7 +25,7 @@
 | Azure SQL Database | 서버리스 `GP_S_Gen5_1`(0.5~1 vCore), 자동 일시 중지 60분, 백업 LRS | 활성 시간의 vCore 요금과 저장소 요금 |
 | Service Bus | Standard, 앱 큐 `notifications`, 세션을 사용하는 테스트 큐 `notifications-it` | Basic 계층은 세션을 지원하지 않으므로 Standard의 기본 요금이 발생합니다. |
 | Storage | Standard_LRS, 비공개 컨테이너 `teaching-materials`, `dataprotection`, `azure-it` | 저장량과 요청 수에 따른 요금 |
-| 사용자 할당 관리 ID | 웹 앱 하나에 연결 | 없음 |
+| 웹 앱의 시스템 할당 관리 ID | Container App과 함께 생성, 삭제 | 없음 |
 
 금액은 리전과 사용량에 따라 다르므로 [Azure 가격 계산기](https://azure.microsoft.com/pricing/calculator/)로 확인합니다. 리전별 SKU와 쿼터도 확인합니다.
 
@@ -36,7 +37,7 @@
   - Azure SQL 서버의 Microsoft Entra 관리자(Entra 전용 인증). DB 초기화에 사용합니다.
   - 테스트 컨테이너 `azure-it`의 Storage Blob Data Contributor, 테스트 큐 `notifications-it`의 Azure Service Bus Data Sender와 Azure Service Bus Data Receiver. 통합 테스트에만 사용합니다.
 - 이미지 푸시(`azd deploy`)에는 레지스트리의 AcrPush, Owner 또는 Contributor가 필요합니다. 레지스트리를 ABAC 저장소 권한 모드로 바꾸면 Container Registry Repository Writer가 필요합니다.
-- 웹 앱 관리 ID는 레지스트리의 AcrPull, `notifications` 큐의 Sender와 Receiver, `teaching-materials`와 `dataprotection` 컨테이너의 Storage Blob Data Contributor만 받습니다. DB 권한은 DB 초기화 스크립트가 `db_datareader`, `db_datawriter`로 부여합니다.
+- 웹 앱은 별도 ID 리소스 없이 Container App의 시스템 할당 관리 ID를 사용하며 `AZURE_CLIENT_ID`를 설정하지 않습니다. 이 ID는 레지스트리의 AcrPull, `notifications` 큐의 Sender와 Receiver, `teaching-materials`와 `dataprotection` 컨테이너의 Storage Blob Data Contributor만 받습니다. DB 권한은 DB 초기화 스크립트가 Container App 이름으로 DB 사용자를 만들어 `db_datareader`, `db_datawriter`로 부여합니다.
 
 ## 네트워크
 
@@ -70,6 +71,12 @@
 
     첫 프로비저닝의 웹 앱은 임시 이미지 `mcr.microsoft.com/dotnet/samples:aspnetapp-10.0`으로 시작합니다. Microsoft가 MCR에 게시한 .NET 10 샘플이며, 앱과 같은 `ASPNETCORE_HTTP_PORTS` 포트와 `/healthz` 프로브를 통과하므로 프로브 때문에 프로비저닝이 멈추지 않습니다. 이 화면은 Contoso University가 아니므로 배포 전에는 웹 앱 URL로 기능을 확인하지 마세요.
 
+    웹 앱은 같은 Container App을 두 단계로 배포합니다. 1단계는 레지스트리 설정 없이 임시 이미지로 앱과 시스템 할당 관리 ID를 만들고, 이 ID에 AcrPull 등 역할을 할당한 뒤 2단계가 ACR 레지스트리 설정을 추가합니다. Container Apps는 레지스트리 설정을 적용할 때 ACR 접근을 확인하지만, 시스템 할당 ID에는 앱을 만든 뒤에만 AcrPull을 줄 수 있기 때문입니다. 처음부터 레지스트리를 설정하면 앱이 `InProgress` 상태로 시간 초과까지 멈춥니다. 역할 할당이 반영될 때까지 2단계가 몇 분 걸릴 수 있습니다. 자세한 내용은 [인프라 구성](infra/README.md)을 참고하세요.
+
+    배포한 뒤 `azd provision`을 다시 실행하면 1단계가 웹 앱을 잠시 임시 이미지로 바꾸고, 2단계가 배포한 이미지(`SERVICE_WEB_IMAGE_NAME`)를 다시 적용합니다. 그 사이 웹 앱 URL에 임시 샘플 화면이 보일 수 있으므로 테스트 중에는 다시 프로비저닝하지 않습니다. 끝난 뒤 5단계의 명령으로 배포한 이미지로 돌아왔는지 확인합니다.
+
+    프로비저닝이 실패하면 원인을 해결한 뒤 같은 환경에서 `azd provision`을 다시 실행합니다. 이미 만든 리소스는 삭제하지 않고 템플릿의 설정을 다시 적용하며, 없는 리소스를 새로 만듭니다.
+
 3. DB 방화벽에 클라이언트 IP를 등록하고 DB를 초기화합니다. 자세한 내용은 [DB 초기화 SQL](infra/sql/README.md)을 참고하세요.
 
     ```powershell
@@ -79,7 +86,7 @@
     ../scripts/initialize-dotnet-db.ps1
     ```
 
-4. 로컬 Docker로 이미지를 빌드하고 배포합니다. `azd deploy`는 이미지를 ACR에 게시하고 웹 앱의 임시 이미지를 교체합니다.
+4. 로컬 Docker로 이미지를 빌드하고 배포합니다. `azd deploy`는 이미지를 ACR에 게시하고 웹 앱의 임시 이미지를 교체합니다. 웹 앱은 프로비저닝 2단계에서 설정한 레지스트리와 시스템 할당 관리 ID의 AcrPull 역할로 이미지를 가져옵니다.
 
     ```powershell
     # PowerShell

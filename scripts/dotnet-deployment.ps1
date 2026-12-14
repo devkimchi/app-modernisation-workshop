@@ -41,10 +41,25 @@ function Resolve-DotnetSqlAdmin {
     return $match[0].Name
 }
 
+function Resolve-DotnetWebIdentity {
+    param($Context)
+    $details = @(@(Get-WorkshopContainerApps $Context) | Where-Object { $_['name'] -eq $Context.WebApp })[0]
+    $map = $details['identities']
+    if (($map -isnot [Collections.IDictionary] -or $map.Count -eq 0) -and $details['systemPrincipalId']) {
+        # Some subscriptions cannot create user-assigned identities, so the web app may use its system-assigned identity.
+        $principalId = "$($details['systemPrincipalId'])"
+        $clientId = @(Get-WorkshopLines (Invoke-WorkshopDeploymentTool az @('ad', 'sp', 'show', '--id', $principalId, '--query', 'appId', '--output', 'tsv')))
+        if ($clientId.Count -ne 1) { throw "Could not read the client ID of the system-assigned identity of $($Context.WebApp)." }
+        Write-WorkshopDeploymentMessage INFO "$($Context.WebApp) identity: system-assigned identity named $($Context.WebApp)"
+        return [pscustomobject]@{ Id = $null; Name = $Context.WebApp; ClientId = $clientId[0]; PrincipalId = $principalId }
+    }
+    return Resolve-WorkshopAppIdentity $Context $Context.WebApp
+}
+
 function Get-DotnetDatabaseInfo {
     param($Context)
     $Context.WebApp = Resolve-WorkshopContainerApp $Context web
-    $Context.Web = Resolve-WorkshopAppIdentity $Context $Context.WebApp
+    $Context.Web = Resolve-DotnetWebIdentity $Context
     Resolve-DotnetSqlServer $Context
     Resolve-DotnetSqlDatabase $Context
     $Context.Admin = Resolve-DotnetSqlAdmin $Context

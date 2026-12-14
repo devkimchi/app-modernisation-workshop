@@ -134,7 +134,7 @@ function Get-WorkshopContainerApps {
     if ($null -eq $Context.Cache['Apps']) {
         $json = Invoke-WorkshopDeploymentTool az @('containerapp', 'list', '--subscription', $Context.Subscription,
             '--resource-group', $Context.Group, '--query',
-            '[].{name:name,tags:tags,external:properties.configuration.ingress.external,identities:identity.userAssignedIdentities,registries:properties.configuration.registries[].identity,env:properties.template.containers[].env[].value}',
+            '[].{name:name,tags:tags,external:properties.configuration.ingress.external,identities:identity.userAssignedIdentities,systemPrincipalId:identity.principalId,registries:properties.configuration.registries[].identity,env:properties.template.containers[].env[].value}',
             '--output', 'json')
         $Context.Cache['Apps'] = @(ConvertFrom-WorkshopJson $json 'the Container App list')
     }

@@ -17,6 +17,7 @@ $script:Interactive = $true
 $script:Case = 'success'
 $adminId = '00000000-0000-0000-0000-00000000000a'
 $clientId = '11111111-2222-3333-4444-555555555555'
+$systemClientId = '66666666-7777-8888-9999-000000000000'
 function New-DotnetFixture {
     return @{
         Azd = @{ AZURE_SUBSCRIPTION_ID = 'subscription-fixture'; AZURE_ENV_NAME = 'env-fixture'; AZURE_RESOURCE_GROUP = 'rg-fixture' }
@@ -25,6 +26,7 @@ function New-DotnetFixture {
                 registries = @('/ids/web'); env = @('sql-fixture.database.windows.net', 'school', $clientId, 'course-images', 'sb-fixture') }
         )
         Identities = @{ '/ids/web' = @{ name = 'web-identity'; clientId = $clientId; principalId = 'web-principal' } }
+        ServicePrincipals = @{ 'system-principal' = $systemClientId }
         Servers = @(@{ name = 'sql-fixture'; fqdn = 'sql-fixture.database.windows.net' })
         Databases = @('master', 'school')
         Admins = @(@{ name = 'admin@example.test'; id = $adminId })
@@ -82,6 +84,7 @@ function Invoke-WorkshopDeploymentTool {
         'az ad signed-in-user show *' { return $f.SignedIn }
         'az containerapp list *' { return ConvertTo-Json -InputObject @($f.Apps) -Depth 8 -Compress }
         'az identity show *' { return ConvertTo-Json -InputObject $f.Identities[(Get-Argument $Arguments '--ids')] -Compress }
+        'az ad sp show *' { return $f.ServicePrincipals[(Get-Argument $Arguments '--id')] }
         'az group list *' { return @('rg-tagged') }
         'az sql server list *' { return ConvertTo-Json -InputObject @($f.Servers) -Depth 4 -Compress }
         'az sql db list *' { return $f.Databases }
@@ -133,6 +136,13 @@ try {
 
     $context = Get-DotnetDatabaseInfo (Get-WorkshopDeploymentContext @{})
     Assert-Deployment ($context.WebApp -eq 'web-fixture' -and $context.Web.Name -eq 'web-identity' -and $context.Web.ClientId -eq $clientId) 'web app identity resolved'
+    $script:Azure.Apps[0].identities = $null
+    $script:Azure.Apps[0].systemPrincipalId = 'system-principal'
+    $context = Get-DotnetDatabaseInfo (Get-WorkshopDeploymentContext @{})
+    Assert-Deployment ($context.Web.Name -eq 'web-fixture' -and $context.Web.ClientId -eq $systemClientId -and $context.Web.PrincipalId -eq 'system-principal') 'system-assigned identity resolved by app name and service principal client ID'
+    $script:Azure.Apps[0].systemPrincipalId = $null
+    Assert-DeploymentFailure { Get-DotnetDatabaseInfo (Get-WorkshopDeploymentContext @{}) } 'app without managed identity rejected' 'no user-assigned managed identity'
+    Reset-Deployment
     Assert-Deployment ($context.Server -eq 'sql-fixture' -and $context.HostName -eq 'sql-fixture.database.windows.net') 'SQL server resolved'
     Assert-Deployment ($context.Database -eq 'school' -and $context.Admin -eq 'admin@example.test') 'database without master and administrator resolved'
     Assert-Deployment (-not ($script:Calls -match 'azd env get-value (AZURE_SQL|AZURE_WEB|WEB_URI)')) 'Modernize output names are not read'

@@ -170,13 +170,16 @@ $env:AZD_CONTAINER_RUNTIME = 'podman'
 | Podman 연결 실패 | 실제 서버, 머신과 연결을 확인하고 필요한 경우에만 시작합니다. 목록만으로 연결 성공을 판단하지 않습니다. |
 | `az` 로그인만 성공 | azd 인증, 테넌트, 구독과 환경을 별도로 확인합니다. |
 | 리전, SKU 또는 쿼터 오류 | 해당 리전에서 사용할 수 있는 SKU와 남은 쿼터를 확인합니다. 비용과 네트워크 계획이 바뀌면 다시 승인합니다. |
+| `azd provision`이 배포 전 경고를 표시하고 계속할지 물음 | 경고 내용을 확인한 뒤 결정합니다. `AllowAllWindowsAzureIps`에 예약어가 있다는 경고는 Azure SQL이 Azure 서비스 허용 규칙에 쓰는 고정 이름이므로 이 규칙을 승인했다면 계속할 수 있습니다. 역할 할당 권한을 확인하지 못했다는 경고는 `az login`한 사용자에게 역할 할당 권한(Owner 또는 Role Based Access Control Administrator)이 있는지 확인합니다. |
+| 사용자 할당 관리 ID를 만들 때 `BadRequest: Bad request.` | 구독에서 사용자 할당 관리 ID를 만들 수 없는 경우입니다. `az identity create`로도 같은 오류가 나는지 확인합니다. Copilot app 채팅에 오류를 전달해 웹 앱이 시스템 할당 관리 ID를 쓰도록 Bicep과 앱 설정을 바꾸고, 변경 범위를 검토한 뒤 다시 프로비저닝합니다. DB 초기화 스크립트는 시스템 할당 관리 ID도 찾아 Container App 이름으로 DB 사용자를 만듭니다. |
+| 오류 뒤 azd가 GitHub Copilot의 도움을 받을지 물음 | `Explain this error`로 원인을 확인하거나 `Skip`을 선택합니다. 변경 범위를 검토하지 않은 상태에서 `Fix this error`로 자동 수정하지 않습니다. |
 | ACR Tasks 제한 | `remoteBuild: false`와 로컬 엔진을 유지합니다. 무료 구독 제한을 권한 우회로 해결하지 않습니다. |
 | `azd package` 실패 | Dockerfile과 빌드 컨텍스트, .NET 프로젝트 경로, .NET 10 Linux 기본 이미지, 디스크, 메모리와 엔진을 확인합니다. |
 | `azd deploy`가 다시 빌드함 | 가능한 동작입니다. 패키징 후 소스를 바꾸지 않고 실제 게시 및 배포된 이미지의 태그와 다이제스트를 기록합니다. |
 | ACR 이미지 게시 또는 가져오기 실패 | 로컬 게시 주체의 푸시 권한과 ACA 관리 ID의 가져오기 권한을 구분합니다. 레지스트리가 ABAC 모드라면 해당 저장소 권한도 확인합니다. |
 | azd가 ACA를 찾지 못함 | 서비스 이름, `azd-service-name` 또는 `resourceName`과 Bicep 출력을 대조합니다. |
 | 스크립트가 대상을 찾지 못하거나 후보가 여러 개 | 출력된 후보와 찾은 방법을 확인하고 안내된 옵션(예: `-Server`)으로 승인한 대상을 지정합니다. 리소스 그룹은 azd의 `AZURE_RESOURCE_GROUP` 값이나 `azd-env-name` 태그로 찾습니다. |
-| 관리 ID를 하나로 정하지 못함 | 웹 앱에 사용자 할당 관리 ID가 여러 개면 앱 환경 변수에 앱용 관리 ID의 client ID가 있는지 확인합니다. |
+| 관리 ID를 하나로 정하지 못함 | 웹 앱에 사용자 할당 관리 ID가 여러 개면 앱 환경 변수에 앱용 관리 ID의 client ID가 있는지 확인합니다. 사용자 할당 관리 ID가 없으면 시스템 할당 관리 ID를 사용합니다. |
 | Entra 관리자가 아니라는 오류 | `az login`한 사용자가 Azure SQL 서버의 Microsoft Entra 관리자인지 확인합니다. 그룹을 통해 받은 관리자 권한은 스크립트가 인식하지 않습니다. |
 | 테이블 SQL을 건너뛰거나 실행하지 않음 | 출력된 이유(자리 표시자, 사용자나 권한 문, sqlcmd 변수 등)를 확인하고 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md#발견-사항-조치)의 "발견 사항 조치"에서 SQL에 테이블, 인덱스와 초기 데이터만 남깁니다. 실행할 파일이 여러 개면 파일 이름에 순서 번호를 붙이거나 `-SqlPath`로 순서를 지정합니다. |
 | 수정 버전이 준비되지 않음 | 앱의 수신 포트와 ingress의 `targetPort`, root가 아닌 실행 사용자의 파일 권한, startup/readiness 프로브, 콘솔 및 시스템 로그를 확인합니다. |

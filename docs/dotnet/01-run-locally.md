@@ -108,6 +108,10 @@ DB 대상과 초기화 동작을 확인했다면 IIS Express로 앱을 실행합
 
 홈 화면이 열린 것만으로 DB와 큐가 정상이라고 판단하지 않습니다. DB나 MSMQ에서 오류가 발생하면 해결한 뒤 다시 확인합니다.
 
+> [!NOTE]
+>
+> 학생이나 강사를 저장할 때 `12/31/9999 is not a valid value for DateTime` 오류가 나면 Windows의 지역 형식을 확인합니다. 자세한 내용은 [문제 해결](08-troubleshooting.md#net-로컬-실행)을 참고합니다.
+
 ## 로컬 앱 종료
 
 IIS Express를 실행한 터미널에서 `Q`를 입력하거나 `Ctrl+C`를 눌러 앱을 종료합니다.

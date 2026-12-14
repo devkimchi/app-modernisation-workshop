@@ -120,7 +120,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 
 ### sqlcmd 설치
 
-[실습 6: azd로 ACA에 배포하기](06-deploy-aca.md)에서 Azure SQL DB를 초기화하려면 Microsoft Entra 인증을 지원하는 Go 버전의 `sqlcmd`가 필요합니다. 위 설치 스크립트는 `sqlcmd`를 설치하거나 점검하지 않으므로 별도로 준비합니다.
+[실습 6: azd로 ACA에 배포하기](06-deploy-aca.md)에서 Azure SQL DB를 초기화할 때는 `sqlcmd`로 접속합니다. `sqlcmd`에는 SQL Server와 함께 설치되는 ODBC 버전과 따로 설치하는 Go 버전이 있습니다. `az login`으로 로그인한 Microsoft Entra 계정으로 비밀번호 없이 접속하려면 이 방식을 지원하는 Go 버전이 필요합니다. 위 설치 스크립트는 `sqlcmd`를 설치하거나 점검하지 않으므로 별도로 준비합니다.
 
 먼저 다음 명령으로 설치된 `sqlcmd`의 종류를 확인합니다. Go 버전은 `Version: 1.x` 형식의 버전을 표시하고, ODBC 버전은 `Microsoft (R) SQL Server Command Line Tool`을 표시합니다. Go 버전이 표시되면 설치를 건너뜁니다.
 

@@ -610,7 +610,10 @@ function Test-WorkshopContainerAppStatus {
     if ($revision -isnot [Collections.IDictionary]) { throw "Could not read revision $($state['latest'])." }
     Write-WorkshopDeploymentMessage INFO "$App`: provisioning=$($state['state']) latest=$($state['latest']) ready=$($state['ready']) active=$($revision['active']) health=$($revision['health']) running=$($revision['running'])"
     $failed = $state['state'] -cne 'Succeeded' -or $state['latest'] -cne $state['ready'] -or $revision['active'] -ne $true -or $revision['health'] -cne 'Healthy'
-    if ($revision['running'] -cne 'Running' -and -not ($Role -eq 'web' -and $revision['running'] -ceq 'ScaleToZero')) { $failed = $true }
+    # A revision at its replica limit reports RunningAtMaxScale; only the web app may be scaled to zero.
+    $runningStates = @('Running', 'RunningAtMaxScale')
+    if ($Role -eq 'web') { $runningStates += @('ScaledToZero', 'ScaleToZero') }
+    if ($runningStates -cnotcontains "$($revision['running'])") { $failed = $true }
     $url = $null
     $ingress = $state['ingress']
     if ($Role -eq 'web') {

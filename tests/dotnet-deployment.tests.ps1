@@ -97,7 +97,8 @@ function Invoke-WorkshopDeploymentTool {
         'az storage container-rm list *' { return $f.Containers }
         'az containerapp revision show *' {
             $health = if ($script:Case -eq 'unhealthy') { 'Unhealthy' } else { 'Healthy' }
-            return ConvertTo-Json -InputObject @{ active = $true; health = $health; running = 'Running' } -Compress
+            $running = switch ($script:Case) { 'max-scale' { 'RunningAtMaxScale' } 'scaled-to-zero' { 'ScaledToZero' } 'degraded' { 'Degraded' } default { 'Running' } }
+            return ConvertTo-Json -InputObject @{ active = $true; health = $health; running = $running } -Compress
         }
         'az containerapp logs show *' { return 'fixture system event' }
         'az containerapp show *' {
@@ -232,7 +233,12 @@ try {
     Test-DotnetDeploymentStatus @{} | Out-Null
     $script:Passed++
     Assert-Deployment (-not ($script:Calls -match 'logs show.*--follow')) 'logs are bounded'
-    foreach ($case in @('unhealthy', 'internal-ingress', 'http-failure', 'redirect-other-host')) {
+    foreach ($case in @('max-scale', 'scaled-to-zero')) {
+        $script:Case = $case
+        Test-DotnetDeploymentStatus @{} | Out-Null
+        $script:Passed++
+    }
+    foreach ($case in @('unhealthy', 'degraded', 'internal-ingress', 'http-failure', 'redirect-other-host')) {
         $script:Case = $case
         Assert-DeploymentFailure { Test-DotnetDeploymentStatus @{} } "status: $case"
     }

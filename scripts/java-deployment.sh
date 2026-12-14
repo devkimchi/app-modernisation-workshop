@@ -625,7 +625,11 @@ jd_status() {
         IFS=$'\t' read -r active health running <<< "$revision"
         jd_message INFO "$app: provisioning=$state latest=$latest ready=$ready active=$active health=$health running=$running"
         if [[ "$state" != Succeeded || "$latest" != "$ready" || "$health" != Healthy || ! "$active" =~ ^([Tt]rue)$ ]]; then failed=1; fi
-        if [[ "$running" != Running && ! ( "$role" == web && "$running" == ScaleToZero ) ]]; then failed=1; fi
+        case "$running" in
+            Running|RunningAtMaxScale) ;;
+            ScaledToZero|ScaleToZero) [[ "$role" == web ]] || failed=1 ;;
+            *) failed=1 ;;
+        esac
         if [[ "$role" == web ]]; then
             if [[ ! "$external" =~ ^([Tt]rue)$ || ! "$port" =~ ^[1-9][0-9]*$ || ! "$fqdn" =~ ^[A-Za-z0-9.-]+$ ]]; then
                 jd_message FAIL "$app must have external ingress with a target port and FQDN."

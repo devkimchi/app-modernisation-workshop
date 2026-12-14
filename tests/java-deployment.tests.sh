@@ -144,7 +144,10 @@ az() {
             else printf 'None\tNone\tNone\n'; fi ;;
         'containerapp revision show '*)
             if [[ "$CASE_NAME" == unhealthy ]]; then printf 'True\tUnhealthy\tRunning\n'
-            elif [[ "$CASE_NAME" == web-scaled-down && "$app" == web-fixture ]]; then printf 'True\tHealthy\tScaleToZero\n'
+            elif [[ "$CASE_NAME" == web-scaled-down && "$app" == web-fixture ]]; then printf 'True\tHealthy\tScaledToZero\n'
+            elif [[ "$CASE_NAME" == worker-scaled-down && "$app" == worker-fixture ]]; then printf 'True\tHealthy\tScaledToZero\n'
+            elif [[ "$CASE_NAME" == max-scale ]]; then printf 'True\tHealthy\tRunningAtMaxScale\n'
+            elif [[ "$CASE_NAME" == degraded ]]; then printf 'True\tHealthy\tDegraded\n'
             else printf 'True\tHealthy\tRunning\n'; fi ;;
         'containerapp logs show '*) printf 'fixture system event\n' ;;
         *) printf 'Unexpected az call: %s\n' "$call" >&2; return 99 ;;
@@ -361,8 +364,8 @@ CASE_NAME=other-account; : > "$SAVED"; run_case pass it-targets
 grep -Fxq AZURE_IT_BLOB_ENDPOINT=https://stother.blob.core.windows.net "$SAVED" || fail_test 'storage account referenced by app settings'
 PASSED=$((PASSED + 5))
 
-for CASE_NAME in stale-revision unhealthy worker-ingress http-failure http-redirect redirect-other-host; do run_case fail status; done
-for CASE_NAME in success web-scaled-down redirect-same-host custom-port; do run_case pass status; done
+for CASE_NAME in stale-revision unhealthy worker-ingress http-failure http-redirect redirect-other-host worker-scaled-down degraded; do run_case fail status; done
+for CASE_NAME in success web-scaled-down max-scale redirect-same-host custom-port; do run_case pass status; done
 expect "$TEMPORARY/err" 'target port 5000' 'non-8080 target port accepted'
 reject "$CALLS" 'logs show.*--follow' 'logs are bounded'
 

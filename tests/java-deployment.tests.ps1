@@ -89,7 +89,13 @@ function Invoke-WorkshopDeploymentTool {
         'az storage account list *' { return ConvertTo-Json -InputObject @($f.Accounts) -Depth 4 -Compress }
         'az storage container-rm list *' { return $f.Containers }
         'az containerapp revision show *' {
-            $running = if ($script:Case -eq 'web-scaled-down' -and $Arguments -contains 'web-fixture') { 'ScaleToZero' } else { 'Running' }
+            $running = switch ($script:Case) {
+                'web-scaled-down' { if ($Arguments -contains 'web-fixture') { 'ScaledToZero' } else { 'Running' } }
+                'worker-scaled-down' { if ($Arguments -contains 'worker-fixture') { 'ScaledToZero' } else { 'Running' } }
+                'max-scale' { 'RunningAtMaxScale' }
+                'degraded' { 'Degraded' }
+                default { 'Running' }
+            }
             $health = if ($script:Case -eq 'unhealthy') { 'Unhealthy' } else { 'Healthy' }
             return ConvertTo-Json -InputObject @{ active = $true; health = $health; running = $running } -Compress
         }
@@ -363,11 +369,11 @@ try {
     Assert-Deployment ($script:Saved['AZURE_IT_BLOB_ENDPOINT'] -eq 'https://stother.blob.core.windows.net') 'storage account referenced by app settings'
 
     Reset-Deployment
-    foreach ($case in @('stale-revision', 'unhealthy', 'worker-ingress', 'http-failure', 'http-redirect', 'redirect-other-host')) {
+    foreach ($case in @('stale-revision', 'unhealthy', 'worker-ingress', 'http-failure', 'http-redirect', 'redirect-other-host', 'worker-scaled-down', 'degraded')) {
         $script:Case = $case
         Assert-DeploymentFailure { Test-JavaDeploymentStatus @{} } $case
     }
-    foreach ($case in @('success', 'web-scaled-down', 'custom-port', 'redirect-same-host')) {
+    foreach ($case in @('success', 'web-scaled-down', 'max-scale', 'custom-port', 'redirect-same-host')) {
         $script:Case = $case
         Test-JavaDeploymentStatus @{} | Out-Null
         $script:Passed++

@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "parameters": "",
+  "projects": [
+    {
+      "path": "C:/dev/e2e-dotnet/dotnet/ContosoUniversity.csproj",
+      "frameworks": [
+        {
+          "framework": "net10.0",
+          "topLevelPackages": [
+            {
+              "id": "Azure.Extensions.AspNetCore.DataProtection.Blobs",
+              "requestedVersion": "1.5.5",
+              "resolvedVersion": "1.5.5"
+            },
+            {
+              "id": "Azure.Identity",
+              "requestedVersion": "1.21.0",
+              "resolvedVersion": "1.21.0"
+            },
+            {
+              "id": "Azure.Messaging.ServiceBus",
+              "requestedVersion": "7.21.0",
+              "resolvedVersion": "7.21.0"
+            },
+            {
+              "id": "Azure.Storage.Blobs",
+              "requestedVersion": "12.30.2",
+              "resolvedVersion": "12.30.2"
+            },
+            {
+              "id": "Microsoft.Bcl.Cryptography",
+              "requestedVersion": "10.0.16",
+              "resolvedVersion": "10.0.16"
+            },
+            {
+              "id": "Microsoft.Data.SqlClient",
+              "requestedVersion": "8.0.0",
+              "resolvedVersion": "8.0.0"
+            },
+            {
+              "id": "Microsoft.EntityFrameworkCore.SqlServer",
+              "requestedVersion": "10.0.16",
+              "resolvedVersion": "10.0.16"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "C:/dev/e2e-dotnet/dotnet/ContosoUniversity.Tests/ContosoUniversity.Tests.csproj",
+      "frameworks": [
+        {
+          "framework": "net10.0",
+          "topLevelPackages": [
+            {
+              "id": "Microsoft.AspNetCore.Mvc.Testing",
+              "requestedVersion": "10.0.16",
+              "resolvedVersion": "10.0.16"
+            },
+            {
+              "id": "Microsoft.EntityFrameworkCore.InMemory",
+              "requestedVersion": "10.0.16",
+              "resolvedVersion": "10.0.16"
+            },
+            {
+              "id": "Microsoft.NET.Test.Sdk",
+              "requestedVersion": "17.14.1",
+              "resolvedVersion": "17.14.1"
+            },
+            {
+              "id": "xunit",
+              "requestedVersion": "2.9.3",
+              "resolvedVersion": "2.9.3"
+            },
+            {
+              "id": "xunit.runner.visualstudio",
+              "requestedVersion": "3.1.4",
+              "resolvedVersion": "3.1.4"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

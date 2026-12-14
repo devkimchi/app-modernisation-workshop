@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Assessment - ContosoUniversity</title>
+<style>
+:root {
+  --bg-primary: #ffffff;
+  --bg-card: #f8f9fa;
+  --bg-page: #f0f1f3;
+  --text-primary: #24292f;
+  --text-secondary: #57606a;
+  --text-muted: #6b7280;
+  --border-color: #d0d7de;
+  --border-light: #e1e4e8;
+  --link-color: #2563eb;
+  --color-mandatory: #E3008C;
+  --color-potential: #637CEF;
+  --color-optional: #A19F9D;
+  --font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --font-mono: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-family); font-size: 13px; color: var(--text-primary); background: var(--bg-primary); line-height: 1.5; margin: 0; padding: 0; }
+a { color: var(--link-color); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Page layout ───────────────────────────────────────────── */
+.main { margin: 0; padding: 24px 32px; background: var(--bg-primary); }
+.back-link { color: var(--text-muted); font-size: 13px; margin-bottom: 16px; display: block; }
+h1 { font-weight: 600; font-size: 20px; color: var(--text-primary); margin-bottom: 20px; }
+
+/* ── Report cards (matches VS Code .vscode-report-card) ──── */
+.report-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px; padding: 12px; margin-bottom: 20px; }
+.report-card h2 { font-size: 14px; font-weight: 600; margin: 0; color: var(--text-primary); }
+.report-card-body { margin-top: 16px; }
+
+/* ── Component Information (two-column) ────────────────── */
+.app-info-container { display: flex; gap: 8px; flex-wrap: wrap; }
+.app-info-column { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.app-info-row { display: flex; align-items: baseline; }
+.app-info-label { width: 136px; flex-shrink: 0; font-weight: 600; color: var(--text-primary); }
+.app-info-value { flex: 1; color: var(--text-primary); }
+
+/* ── Issue Summary (pie charts + legend) ─────────────────── */
+.cards-container { display: flex; align-items: stretch; gap: 20px; flex-wrap: wrap; }
+.issue-summary-card { flex: 2; }
+.domain-summary-container { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-around; }
+.domain-summary-item { flex: 1; min-width: 120px; text-align: center; padding: 0 16px; border-right: 1px solid var(--border-light); }
+.domain-summary-item:last-child { border-right: none; }
+.domain-summary-item h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-top: 8px; }
+.domain-summary-item .count { font-size: 12px; color: var(--text-secondary); }
+.criticality-legend { display: flex; flex-wrap: wrap; gap: 15px; padding-top: 12px; justify-content: center; }
+.criticality-legend .legend-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.legend-swatch { display: inline-block; width: 1em; height: 1em; border-radius: 2px; }
+
+/* ── Issue list tables ───────────────────────────────────── */
+.issue-section { margin-top: 20px; }
+.issue-section h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.issue-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 600px; }
+.issue-table th { text-align: left; text-transform: uppercase; font-weight: 600; font-size: calc(13px * 0.875); padding: 6px 8px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); color: var(--text-secondary); position: sticky; top: 0; z-index: 1; }
+.issue-table td { padding: 12px 8px; border-bottom: 1px solid var(--border-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.col-issue { width: 55%; }
+.col-criticality { width: 25%; }
+.col-storypoint { width: 20%; }
+
+/* ── Target dropdown ─────────────────────────────────────── */
+.target-select-container { margin: 4px 0 16px 0; display: flex; align-items: center; gap: 8px; }
+.target-select-container label { font-weight: 600; color: var(--text-primary); font-size: 14px; }
+.target-select-container select { font-family: var(--font-family); font-size: 13px; padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; }
+
+/* ── Filter bar ──────────────────────────────────────────── */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0 8px 0; align-items: center; }
+.multi-select { position: relative; display: inline-block; min-width: 140px; }
+.multi-select-btn { font-family: var(--font-family); font-size: 13px; padding: 4px 24px 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; width: 100%; text-align: left; position: relative; white-space: nowrap; }
+.multi-select-btn::after { content: '\25BE'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-secondary); }
+.multi-select-dropdown { display: none; position: absolute; top: 100%; left: 0; min-width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100; margin-top: 2px; }
+.multi-select.open .multi-select-dropdown { display: block; }
+.multi-select-option { display: flex; align-items: center; gap: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.multi-select-option:hover { background: var(--bg-secondary); }
+.multi-select-option input[type=checkbox] { margin: 0; cursor: pointer; }
+.clear-filters { font-size: 12px; color: var(--link-color); cursor: pointer; margin-left: 4px; }
+
+/* ── Criticality labels (colored square + text) ──────────── */
+.crit-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.crit-square { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.crit-square-mandatory { background: var(--color-mandatory); }
+.crit-square-potential { background: var(--color-potential); }
+.crit-square-optional { background: var(--color-optional); }
+
+/* ── Expandable rows ─────────────────────────────────────── */
+.expand-btn { background: none; border: none; cursor: pointer; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 11px; transition: transform 0.15s; padding: 0; vertical-align: middle; flex-shrink: 0; }
+.expand-btn.open { transform: rotate(90deg); }
+.issue-title-cell { display: flex; align-items: center; gap: 4px; }
+.detail-row td { padding: 0; border-bottom: 1px solid var(--border-light); white-space: normal; overflow: visible; text-overflow: clip; }
+.detail-content { display: flex; gap: 0; padding: 8px 8px 8px 32px; min-width: 0; }
+.file-list { flex: 0 0 50%; min-width: 0; overflow: hidden; }
+.file-list table { width: 100%; border-collapse: collapse; }
+.file-list th { font-size: calc(13px * 0.875); text-transform: uppercase; font-weight: 600; color: var(--text-secondary); padding: 6px 8px; border-bottom: 1px solid var(--border-color); text-align: left; height: 32px; }
+.file-list td { font-size: 13px; padding: 6px 8px; border-bottom: 1px solid var(--border-light); color: var(--text-primary); }
+.file-list .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; display: block; }
+.file-list .position { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.explanation-panel { flex: 1; padding-left: 16px; min-width: 0; overflow-wrap: break-word; word-wrap: break-word; }
+.explanation-panel h4 { font-size: calc(13px * 0.875); text-transform: uppercase; font-weight: 600; color: var(--text-secondary); padding: 6px 0; border-bottom: 1px solid var(--border-color); height: 32px; margin: 0; }
+.explanation-panel p { font-size: 13px; padding: 8px 0; color: var(--text-primary); line-height: 1.6; white-space: normal; word-break: break-word; }
+
+/* ── Experimental badge ──────────────────────────────────── */
+.badge-experimental { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: #fef9c3; color: #854d0e; vertical-align: middle; margin-left: 8px; cursor: default; }
+
+/* ── Footer ──────────────────────────────────────────────── */
+.footer { text-align: center; margin-top: 24px; color: var(--text-muted); font-size: 13px; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 800px) {
+  .main { padding: 16px; }
+  .app-info-container { flex-direction: column; }
+  .domain-summary-container { flex-direction: column; }
+  .domain-summary-item { border-right: none; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; }
+  .detail-content { flex-direction: column; }
+  .file-list { flex: none; width: 100%; }
+  .explanation-panel { padding-left: 0; padding-top: 8px; }
+}
+/* ── Tab navigation ──────────────────────────────────────── */
+.tab-nav { display: flex; align-items: flex-end; gap: 0; border-bottom: 1px solid var(--border-color); margin-bottom: 28px; flex-wrap: wrap; }
+.tab-btn { background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 18px; font-size: 13px; font-family: var(--font-family); color: var(--text-secondary); cursor: pointer; margin-bottom: -1px; white-space: nowrap; position: relative; }
+.tab-btn:hover { color: var(--text-primary); }
+.tab-btn.active { color: var(--link-color); border-bottom-color: var(--link-color); font-weight: 600; }
+.external-report-links { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 8px; margin-left: 16px; padding: 6px 0; min-width: 0; max-width: calc(100% - 16px); box-sizing: border-box; }
+.external-report-link { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; min-width: 0; max-width: min(240px, 100%); box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 3px; background: var(--bg-primary); color: var(--text-primary); font-family: var(--font-family); font-size: 13px; font-weight: 600; text-decoration: none; }
+.external-report-link:hover { background: var(--bg-card); border-color: var(--text-secondary); text-decoration: none; }
+.external-report-link:focus-visible { outline: 2px solid var(--link-color); outline-offset: 3px; }
+.external-report-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.external-report-icon { flex-shrink: 0; width: 14px; height: 14px; color: var(--text-secondary); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Tooltip on tab ──────────────────────────────────────── */
+.tab-btn[data-tooltip]::after { content: attr(data-tooltip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #24292f; color: #ffffff; font-size: 12px; font-weight: 400; padding: 6px 10px; border-radius: 4px; white-space: normal; width: max-content; max-width: 260px; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 100; }
+.tab-btn[data-tooltip]:hover::after { opacity: 1; }
+
+/* ── Fact content — prose column ─────────────────────────── */
+.fact-content { max-width: 860px; margin: 0 auto; line-height: 1.75; color: var(--text-primary); font-size: 14px; }
+.fact-content h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px 0; color: var(--text-primary); letter-spacing: -0.01em; }
+.fact-content h1 + p { margin-top: 6px; color: var(--text-secondary); font-size: 14px; margin-bottom: 24px; }
+.fact-content h2 { font-size: 17px; font-weight: 700; margin: 36px 0 12px 0; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); letter-spacing: -0.01em; }
+.fact-content h3 { font-size: 14px; font-weight: 700; margin: 24px 0 8px 0; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.04em; font-size: 12px; color: var(--text-secondary); }
+.fact-content p { margin: 10px 0; color: var(--text-primary); }
+.fact-content ul, .fact-content ol { margin: 10px 0 10px 22px; }
+.fact-content li { margin: 5px 0; }
+.fact-content a { color: var(--link-color); }
+.fact-content a:hover { text-decoration: underline; }
+
+/* ── Fact tables ─────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+.fact-content table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 13px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+.fact-content thead { background: var(--bg-card); }
+.fact-content th { text-align: left; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 14px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); }
+.fact-content td { padding: 9px 14px; border-bottom: 1px solid var(--border-light); vertical-align: top; color: var(--text-primary); }
+.fact-content tr:last-child td { border-bottom: none; }
+.fact-content tbody tr:hover { background: #f6f8fa; }
+
+/* ── Fact code ───────────────────────────────────────────── */
+.fact-content code { font-family: var(--font-mono); font-size: 12px; background: #f0f1f3; padding: 2px 6px; border-radius: 4px; color: #c7254e; }
+.fact-content pre { background: #f6f8fa; border: 1px solid var(--border-light); border-radius: 6px; padding: 14px 16px; overflow-x: auto; margin: 14px 0; }
+.fact-content pre code { background: none; color: var(--text-primary); padding: 0; border-radius: 0; }
+.fact-content hr { border: none; border-top: 1px solid var(--border-light); margin: 28px 0; }
+.fact-content strong { font-weight: 600; }
+.fact-content em { font-style: italic; }
+.fact-content blockquote { border-left: 3px solid var(--border-color); margin: 12px 0; padding: 4px 16px; color: var(--text-secondary); }
+.fact-unavailable { padding: 32px 0; }
+.fact-unavailable h3 { font-size: 16px; font-weight: 600; color: var(--text-primary); text-transform: none; letter-spacing: 0; margin: 0 0 12px 0; }
+.fact-unavailable p { margin: 0 0 8px 0; color: var(--text-secondary); }
+.fact-unavailable ol, .fact-unavailable ul { margin: 0 0 0 22px; color: var(--text-primary); }
+.fact-unavailable li { margin: 6px 0; }
+
+/* ── Mermaid diagram card ─────────────────────────────────── */
+.mermaid { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 8px; padding: 24px 16px; margin: 20px 0; overflow-x: auto; text-align: center; cursor: pointer; position: relative; }
+.mermaid:hover { border-color: var(--border-color); }
+.mermaid svg { max-width: 100%; height: auto !important; display: inline-block; }
+.mermaid-zoom-hint { position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--text-muted); opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+.mermaid:hover .mermaid-zoom-hint { opacity: 1; }
+
+/* ── Diagram lightbox ────────────────────────────────────── */
+.diagram-lightbox { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.7); backdrop-filter: blur(2px); align-items: center; justify-content: center; cursor: zoom-out; padding: 48px 32px; }
+.diagram-lightbox.open { display: flex; }
+.diagram-lightbox-inner { background: #ffffff; border-radius: 10px; padding: 32px; width: 88vw; max-height: 88vh; overflow: hidden; cursor: default; box-shadow: 0 24px 64px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; }
+.diagram-lightbox-inner svg { width: 100% !important; height: auto !important; max-height: 76vh; display: block; }
+.diagram-lightbox-close { position: fixed; top: 20px; right: 24px; background: #ffffff; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-primary); box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 1001; }
+.diagram-lightbox-close:hover { background: var(--bg-card); }
+.diagram-lightbox-hint { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.55); color: #ffffff; font-size: 12px; padding: 6px 14px; border-radius: 20px; pointer-events: none; white-space: nowrap; z-index: 1001; }
+.rulebook-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.5em;
+    font-size: 0.85rem;
+    padding: 0;
+    border-radius: 4px;
+    background: transparent;
+    border: 1px solid rgba(46, 160, 67, 0.3);
+    color: #2eA043;
+    cursor: pointer;
+    opacity: 0.9;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: opacity 0.2s, background 0.2s;
+}
+.rulebook-badge:hover {
+    opacity: 1.0;
+    background: rgba(46, 160, 67, 0.1);
+}
+</style>
+<script>
+window.__mermaidPending = [];
+window.__mermaidReady = false;
+window.__renderMermaidIn = function(container) {
+  // Until the real implementation overrides this (after the ES module import
+  // resolves), just queue the container so we can render it later.
+  if (container) { window.__mermaidPending.push(container); }
+};
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: false, theme: 'default', flowchart: { useMaxWidth: true }, sequence: { useMaxWidth: true } });
+
+// Real implementation: actually run mermaid on the unprocessed diagrams in the
+// given container (only ones not already rendered). Adds a "Click to expand"
+// hint span after each successful render so the lightbox affordance is
+// discoverable.
+window.__renderMermaidIn = function(container) {
+  var nodes = container ? container.querySelectorAll('.mermaid:not([data-processed])') : [];
+  if (nodes.length > 0) {
+    mermaid.run({ nodes: Array.from(nodes) }).then(function() {
+      nodes.forEach(function(node) {
+        if (!node.querySelector('.mermaid-zoom-hint')) {
+          var hint = document.createElement('span');
+          hint.className = 'mermaid-zoom-hint';
+          hint.textContent = 'Click to expand';
+          node.appendChild(hint);
+        }
+      });
+    });
+  }
+};
+
+// Drain any containers that were queued by the shim while mermaid was loading.
+// Use a Set to dedupe in case a container was both queued and is also the
+// initial-active panel below.
+var drained = new Set();
+(window.__mermaidPending || []).forEach(function(c) {
+  if (!drained.has(c)) { drained.add(c); window.__renderMermaidIn(c); }
+});
+window.__mermaidPending = [];
+window.__mermaidReady = true;
+
+// Render diagrams visible on initial load (the active tab panel(s) may not have
+// been queued by anyone — DOMContentLoaded handlers run before this if the
+// module is cached, after this if it's not, so handle both cases here).
+function renderActivePanels() {
+  document.querySelectorAll('.tab-panel.active').forEach(function(p) {
+    if (!drained.has(p)) { drained.add(p); window.__renderMermaidIn(p); }
+  });
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', renderActivePanels);
+} else {
+  renderActivePanels();
+}
+</script>
+</head><body>
+<div id="diagram-lightbox" class="diagram-lightbox" role="dialog" aria-modal="true">
+  <button class="diagram-lightbox-close" id="diagram-lightbox-close" aria-label="Close">&#x2715;</button>
+  <div class="diagram-lightbox-hint">Scroll to zoom &nbsp;·&nbsp; Drag to pan &nbsp;·&nbsp; Double-click to reset</div>
+  <div class="diagram-lightbox-inner" id="diagram-lightbox-inner"></div>
+</div>
+<div class="main">
+<a class="back-link" href="../../index.html">&#8592; Back to aggregate dashboard</a>
+<h1>ContosoUniversity</h1>
+<div class="report-card">
+  <h2>Component Information</h2>
+  <div class="report-card-body">
+    <div class="app-info-container">
+      <div class="app-info-column">
+        <div class="app-info-row"><span class="app-info-label">Component Name</span><span class="app-info-value">ContosoUniversity</span></div>
+        <div class="app-info-row"><span class="app-info-label">Repository</span><span class="app-info-value">dotnet</span></div>
+        <div class="app-info-row"><span class="app-info-label">Application</span><span class="app-info-value">dotnet</span></div>
+      </div>
+      <div class="app-info-column">
+        <div class="app-info-row"><span class="app-info-label">Effort</span><span class="app-info-value" id="effort-display">S (total story points: 18)</span></div>
+        <div class="app-info-row"><span class="app-info-label">Build Tools</span><span class="app-info-value">MSBuild</span></div>
+        <div class="app-info-row"><span class="app-info-label">Frameworks</span><span class="app-info-value">.NETFramework,Version=v4.8</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="tab-issues" data-tooltip="Issues detected in the source code">Issues</button>
+  <button class="tab-btn" data-tab="tab-arch" data-tooltip="How the app&#39;s layers connect — from UI to data.">Architecture</button>
+  <button class="tab-btn" data-tab="tab-api" data-tooltip="Endpoints exposed by this app and how services communicate.">API Contracts</button>
+  <button class="tab-btn" data-tab="tab-config" data-tooltip="Environment settings, runtime profiles, and deployment manifests.">Configuration</button>
+  <button class="tab-btn" data-tab="tab-workflows" data-tooltip="Domain entities and the core flows users move through.">Business Workflows</button>
+  <button class="tab-btn" data-tab="tab-deps" data-tooltip="Libraries and frameworks this app depends on, grouped by category.">Dependencies</button>
+  <button class="tab-btn" data-tab="tab-data" data-tooltip="Database schema, entity relationships, and persistence behavior.">Data Model</button>
+</nav>
+<div id="tab-issues" class="tab-panel active">
+<div class="target-select-container">
+  <label for="target-select">Target Compute Service:</label>
+  <select id="target-select" onchange="onTargetChange(this.value)">
+    <option value="ACA" title="">Azure Container Apps</option>
+  </select>
+</div>
+<div class="report-card">
+  <h2>Issue Summary</h2>
+  <div class="report-card-body">
+    <div class="domain-summary-container" id="donut-container">
+      <div class="domain-summary-item">
+<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-mandatory)" stroke-width="15" stroke-dasharray="71.80 219.91" stroke-dashoffset="-0.00"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-potential)" stroke-width="15" stroke-dasharray="71.80 219.91" stroke-dashoffset="-73.30"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-optional)" stroke-width="15" stroke-dasharray="71.80 219.91" stroke-dashoffset="-146.61"/>
+</svg>
+
+        <h3>Cloud Readiness</h3>
+        <div class="count">6 issues</div>
+      </div>
+      <div class="domain-summary-item">
+<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-mandatory)" stroke-width="15" stroke-dasharray="169.54 219.91" stroke-dashoffset="-0.00"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-potential)" stroke-width="15" stroke-dasharray="35.15 219.91" stroke-dashoffset="-171.04"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-optional)" stroke-width="15" stroke-dasharray="10.72 219.91" stroke-dashoffset="-207.69"/>
+</svg>
+
+        <h3>DotNET Upgrade</h3>
+        <div class="count">18 issues</div>
+      </div>
+    </div>
+    <div class="criticality-legend">
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-mandatory)"></span>Mandatory</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-potential)"></span>Potential</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-optional)"></span>Optional</div>
+    </div>
+  </div>
+</div>
+<div class="filter-bar" id="filter-bar">
+  <div class="multi-select" id="domain-ms">
+    <button class="multi-select-btn" onclick="toggleMultiSelect('domain-ms')">Domain</button>
+    <div class="multi-select-dropdown">
+      <label class="multi-select-option"><input type="checkbox" value="cloud-readiness" onchange="onMultiSelectChange('domain-ms','Domain')"/> Cloud Readiness</label>
+      <label class="multi-select-option"><input type="checkbox" value="dotnet-upgrade" onchange="onMultiSelectChange('domain-ms','Domain')"/> DotNET Upgrade</label>
+    </div>
+  </div>
+  <div class="multi-select" id="criticality-ms">
+    <button class="multi-select-btn" onclick="toggleMultiSelect('criticality-ms')">Criticality</button>
+    <div class="multi-select-dropdown">
+      <label class="multi-select-option"><input type="checkbox" value="mandatory" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Mandatory</label>
+      <label class="multi-select-option"><input type="checkbox" value="potential" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Potential</label>
+      <label class="multi-select-option"><input type="checkbox" value="optional" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Optional</label>
+    </div>
+  </div>
+  <a class="clear-filters" href="javascript:void(0)" onclick="clearAllFilters()">Clear all</a>
+</div>
+<div class="issue-section" data-domain="cloud-readiness">
+  <h2>Cloud Readiness</h2>
+  <table class="issue-table">
+    <colgroup><col class="col-issue"/><col class="col-criticality"/><col class="col-storypoint"/></colgroup>
+    <thead><tr><th>Issue Category</th><th>Criticality</th><th>Story Point</th></tr></thead>
+    <tbody>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{"AppService.Windows":{"effort":3,"severity":"mandatory"},"AppService.Linux":{"effort":3,"severity":"mandatory"},"AKS.Linux":{"effort":3,"severity":"mandatory"},"AKS.Windows":{"effort":3,"severity":"potential"},"ACA":{"effort":3,"severity":"mandatory"},"AppServiceContainer.Linux":{"effort":3,"severity":"mandatory"},"AppServiceContainer.Windows":{"effort":3,"severity":"potential"},"AppServiceManagedInstance.Windows":{"effort":3,"severity":"potential"}}' data-default-effort="3" data-default-severity="mandatory" data-rule="Queue.0003" onclick="toggleRow('row-cloudreadiness-0', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-0">&#x276F;</button> MSMQ usage is detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-0" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 21, Col 25</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 26, Col 29</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 30, Col 35</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 22, Col 50</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 19, Col 17</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 11, Col 25</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 77, Col 19</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 77, Col 79</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 73, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 54, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 54, Col 34</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 57, Col 31</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Managed Instance on App Service can install MSMQ client features via install scripts, but for queueing use Azure Service Bus/Queue Storage. If you require an MSMQ server, deploy on Azure VM and connect privately.</p><p>You are using MSMQ that is not currently supported in Azure App and containerized app. You can use Azure Queue Storage or Service Bus queues instead of MSMQ. Another option is to run MSMQ in Azure Virtual Machines.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{"AppService.Windows":{"effort":3,"severity":"mandatory"},"AppService.Linux":{"effort":3,"severity":"mandatory"},"AKS.Linux":{"effort":3,"severity":"mandatory"},"AKS.Windows":{"effort":3,"severity":"potential"},"ACA":{"effort":3,"severity":"mandatory"},"AppServiceContainer.Linux":{"effort":3,"severity":"mandatory"},"AppServiceContainer.Windows":{"effort":3,"severity":"mandatory"},"AppServiceManagedInstance.Windows":{"effort":3,"severity":"mandatory"}}' data-default-effort="3" data-default-severity="mandatory" data-rule="Identity.0002" onclick="toggleRow('row-cloudreadiness-1', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-1">&#x276F;</button> Windows authentication detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-1" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Web.config">Web.config</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Your app is using windows authentication which is not supported on Azure App Service, Azure Container Apps and Azure Kubernetes Service.</p><p>Azure App Service provides built-in authentication and authorization capabilities, so you can sign in users and access data by writing minimal or no code in your web app.</p><p>Follow the link below for more information.&quot;</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{"AppService.Windows":{"effort":3,"severity":"potential"},"AppService.Linux":{"effort":3,"severity":"potential"},"AKS.Linux":{"effort":3,"severity":"potential"},"AKS.Windows":{"effort":3,"severity":"potential"},"ACA":{"effort":3,"severity":"potential"},"AppServiceContainer.Linux":{"effort":3,"severity":"potential"},"AppServiceContainer.Windows":{"effort":3,"severity":"potential"},"AppServiceManagedInstance.Windows":{"effort":3,"severity":"potential"}}' data-default-effort="3" data-default-severity="potential" data-rule="Local.0003" onclick="toggleRow('row-cloudreadiness-2', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-2">&#x276F;</button> Local or network IO operations detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-2" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 161, Col 28</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 78, Col 28</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 159, Col 29</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 76, Col 29</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 229, Col 30</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 172, Col 42</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 233, Col 34</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 174, Col 42</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Your application has local or network IO operations.</p><p>If you are targeting Managed Instance on Azure App Service, move persistent I/O to storage mounts (Azure Files/UNC). Keep local writes to temp only; connect to external dependencies via private endpoints/VNet to reduce latency.</p><p>IO operations outside of the application folder might not be available on Azure App Service. Review and ensure IO APIs are attempting to access paths that will be available when your app is running on App Service sandbox. If you choose the containerized hosting option, your scenario still might be broken or have scalability issues.</p><p>Possible solutions:<br/>    1. Files that the application needs can be deployed with the application or put in Azure Storage. You can use Azure Storage File Shares as a drop-in replacement for on-premises file share.<br/>    2. Other services that the application depends on might need to be migrated to Azure, this way you will get the benefit of lower latency in the cloud.<br/>    3. If your application needs to depend on services that run on-premise, you can connect your Azure and local networks with ExpressRoute, Hybrid Connections, or VPN solutions.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{"AppService.Windows":{"effort":3,"severity":"potential"},"AppService.Linux":{"effort":3,"severity":"potential"},"AKS.Linux":{"effort":3,"severity":"potential"},"AKS.Windows":{"effort":3,"severity":"potential"},"ACA":{"effort":3,"severity":"potential"},"AppServiceContainer.Linux":{"effort":3,"severity":"potential"},"AppServiceContainer.Windows":{"effort":3,"severity":"potential"},"AppServiceManagedInstance.Windows":{"effort":3,"severity":"potential"}}' data-default-effort="3" data-default-severity="potential" data-rule="Database.0002" onclick="toggleRow('row-cloudreadiness-3', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-3">&#x276F;</button> SQL database connection detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-3" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Web.config">Web.config</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>SQL database connection detected.</p><p>Ensure the database is available/reachable on Azure.</p><p>If it is not, there are multiple ways you can move your data to Azure:<br/>    1. Migrate to Azure SQL Database.<br/>    2. Consider Azure SQL Managed Instance if you need features that are not available in Azure SQL Database and you don’t want to use a VM.<br/>    3. Migrate your database servers directly to SQL Server on Azure VMs.</p><p>To assess database migration effort, you can use Azure Migrate tool, see the link below.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{"AppService.Windows":{"effort":3,"severity":"optional"},"AppService.Linux":{"effort":3,"severity":"optional"},"AKS.Linux":{"effort":3,"severity":"optional"},"AKS.Windows":{"effort":3,"severity":"optional"},"ACA":{"effort":3,"severity":"optional"},"AppServiceContainer.Linux":{"effort":3,"severity":"optional"},"AppServiceContainer.Windows":{"effort":3,"severity":"optional"},"AppServiceManagedInstance.Windows":{"effort":3,"severity":"optional"}}' data-default-effort="3" data-default-severity="optional" data-rule="Security.0002" onclick="toggleRow('row-cloudreadiness-4', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-4">&#x276F;</button> Connection strings without configuration builders detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-4" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Web.config">Web.config</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Connection strings without configuration builders detected.  </p><p> Keeping connection strings directly in the app is not the best practice and might introduce security risks, increased maintenance, scalability challenges or compliance standards (such as PCI DSS, GDPR, etc.). </p><p> Instead, it is recommended to use configuration builders to get secrets from secure sources in Azure environment.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{"AppService.Windows":{"effort":3,"severity":"optional"},"AppService.Linux":{"effort":3,"severity":"optional"},"AKS.Linux":{"effort":3,"severity":"optional"},"AKS.Windows":{"effort":3,"severity":"optional"},"ACA":{"effort":3,"severity":"optional"},"AppServiceContainer.Linux":{"effort":3,"severity":"optional"},"AppServiceContainer.Windows":{"effort":3,"severity":"optional"},"AppServiceManagedInstance.Windows":{"effort":3,"severity":"optional"}}' data-default-effort="3" data-default-severity="optional" data-rule="Scale.0001" onclick="toggleRow('row-cloudreadiness-5', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-5">&#x276F;</button> Static content detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-5" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="ContosoUniversity.csproj">ContosoUniversity.csproj</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Static content detected.</p><p>Your current approach of serving static content directly might lead to increased costs, performance issues, maintenance challenges (requiring application redeployment for content changes), and security risks.</p><p>Consider moving static content to Azure Blob Storage and adding Azure CDN.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+<div class="issue-section" data-domain="dotnet-upgrade">
+  <h2>DotNET Upgrade <a href="scenarios/dotnet-version-upgrade/assessment.html" style="font-size:12px;font-weight:400;margin-left:12px;">View Details</a></h2>
+  <table class="issue-table">
+    <colgroup><col class="col-issue"/><col class="col-criticality"/><col class="col-storypoint"/></colgroup>
+    <thead><tr><th>Issue Category</th><th>Criticality</th><th>Story Point</th></tr></thead>
+    <tbody>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="Api.0001" onclick="toggleRow('row-dotnetupgrade-0', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-0">&#x276F;</button> Binary incompatible for selected .NET version</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-0" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 116, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 71, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 74, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 73, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 60, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 54, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 30, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 26, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 22, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 21, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 19, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 11, Col 38</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 151, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 152, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 151, Col 19</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 151, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 163, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 136, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 147, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 145, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 140, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 80, Col 34</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 78, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 79, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 78, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 132, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 131, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 121, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 118, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 114, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 112, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 110, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 103, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 92, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 84, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 62, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 74, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 73, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 71, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 66, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 44, Col 36</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 42, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 43, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 42, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 58, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 57, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 54, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 46, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 35, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 38, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 37, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 20, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 31, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 29, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 24, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 13, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\DepartmentsController.cs">Controllers\DepartmentsController.cs</span></td><td><span class="position">Line 16, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 224, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 225, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 224, Col 19</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 224, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 248, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 209, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 220, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 218, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 213, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 133, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 134, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 133, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 173, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 169, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 165, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 139, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 129, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 95, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 112, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 110, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 99, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 69, Col 36</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 67, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 68, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 67, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 91, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 88, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 80, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 58, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 63, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 43, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 54, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 52, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 47, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 15, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 39, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 34, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\InstructorsController.cs">Controllers\InstructorsController.cs</span></td><td><span class="position">Line 27, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 218, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 219, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 218, Col 19</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 218, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 250, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 228, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 203, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 214, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 212, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 207, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 129, Col 34</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 127, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 128, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 127, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 199, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 198, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 196, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 186, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 185, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 184, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 171, Col 28</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 158, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 152, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 151, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 150, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 144, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 143, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 142, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 131, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 111, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 123, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 122, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 120, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 115, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 46, Col 36</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 44, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 45, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 44, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 107, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 106, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 103, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 93, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 92, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 91, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 75, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 69, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 68, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 67, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 61, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 60, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 59, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 48, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 37, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 40, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 39, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 22, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 33, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 31, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 26, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 15, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 18, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 198, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 199, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 198, Col 19</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 198, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 218, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 217, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 212, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 183, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 194, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 192, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 187, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 146, Col 34</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 144, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 145, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 144, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 179, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 177, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 171, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 162, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 159, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 153, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 129, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 140, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 138, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 133, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 92, Col 36</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 90, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 91, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 90, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 125, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 123, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 117, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 108, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 105, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 99, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 80, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 86, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 62, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 76, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 74, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 66, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 14, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 58, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 29, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 18, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 17, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\StudentsController.cs">Controllers\StudentsController.cs</span></td><td><span class="position">Line 16, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\NotificationsController.cs">Controllers\NotificationsController.cs</span></td><td><span class="position">Line 59, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\NotificationsController.cs">Controllers\NotificationsController.cs</span></td><td><span class="position">Line 61, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\NotificationsController.cs">Controllers\NotificationsController.cs</span></td><td><span class="position">Line 43, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\NotificationsController.cs">Controllers\NotificationsController.cs</span></td><td><span class="position">Line 43, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\NotificationsController.cs">Controllers\NotificationsController.cs</span></td><td><span class="position">Line 54, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\NotificationsController.cs">Controllers\NotificationsController.cs</span></td><td><span class="position">Line 49, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\NotificationsController.cs">Controllers\NotificationsController.cs</span></td><td><span class="position">Line 11, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\NotificationsController.cs">Controllers\NotificationsController.cs</span></td><td><span class="position">Line 11, Col 9</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\NotificationsController.cs">Controllers\NotificationsController.cs</span></td><td><span class="position">Line 35, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\NotificationsController.cs">Controllers\NotificationsController.cs</span></td><td><span class="position">Line 32, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 40, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 43, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 42, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 35, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 37, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 28, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 32, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 30, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 15, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 25, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 10, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\HomeController.cs">Controllers\HomeController.cs</span></td><td><span class="position">Line 12, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\BaseController.cs">Controllers\BaseController.cs</span></td><td><span class="position">Line 44, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\BaseController.cs">Controllers\BaseController.cs</span></td><td><span class="position">Line 13, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\BaseController.cs">Controllers\BaseController.cs</span></td><td><span class="position">Line 8, Col 43</span></td></tr>
+            <tr><td><span class="file-path" title="Global.asax.cs">Global.asax.cs</span></td><td><span class="position">Line 18, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Global.asax.cs">Global.asax.cs</span></td><td><span class="position">Line 17, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Global.asax.cs">Global.asax.cs</span></td><td><span class="position">Line 16, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Global.asax.cs">Global.asax.cs</span></td><td><span class="position">Line 15, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\RouteConfig.cs">App_Start\RouteConfig.cs</span></td><td><span class="position">Line 7, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\RouteConfig.cs">App_Start\RouteConfig.cs</span></td><td><span class="position">Line 11, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\RouteConfig.cs">App_Start\RouteConfig.cs</span></td><td><span class="position">Line 9, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\FilterConfig.cs">App_Start\FilterConfig.cs</span></td><td><span class="position">Line 6, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\FilterConfig.cs">App_Start\FilterConfig.cs</span></td><td><span class="position">Line 8, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\BundleConfig.cs">App_Start\BundleConfig.cs</span></td><td><span class="position">Line 6, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\BundleConfig.cs">App_Start\BundleConfig.cs</span></td><td><span class="position">Line 21, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\BundleConfig.cs">App_Start\BundleConfig.cs</span></td><td><span class="position">Line 17, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\BundleConfig.cs">App_Start\BundleConfig.cs</span></td><td><span class="position">Line 14, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\BundleConfig.cs">App_Start\BundleConfig.cs</span></td><td><span class="position">Line 11, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\BundleConfig.cs">App_Start\BundleConfig.cs</span></td><td><span class="position">Line 8, Col 12</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>API is binary incompatible for selected .NET version: affects existing binaries, often requiring recompilation, because the API has changed in a way that prevents older binaries from loading or executing.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="NuGet.0003" onclick="toggleRow('row-dotnetupgrade-1', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-1">&#x276F;</button> NuGet package functionality is included with framework reference</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-1" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="ContosoUniversity.csproj">ContosoUniversity.csproj</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>NuGet package functionality is included with framework reference.</p><p>Package needs to be removed.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="Feature.0001" onclick="toggleRow('row-dotnetupgrade-2', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-2">&#x276F;</button> System.Web.Optimization bundling and minification is not supported in .NET Core and should be replaced with actual html tags pointing to content files</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-2" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Views\Courses\Create.cshtml">Views\Courses\Create.cshtml</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="Views\Courses\Edit.cshtml">Views\Courses\Edit.cshtml</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="Views\Departments\Create.cshtml">Views\Departments\Create.cshtml</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="Views\Departments\Edit.cshtml">Views\Departments\Edit.cshtml</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="Views\Instructors\Create.cshtml">Views\Instructors\Create.cshtml</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="Views\Instructors\Edit.cshtml">Views\Instructors\Edit.cshtml</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="Views\Shared\_Layout.cshtml">Views\Shared\_Layout.cshtml</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="Views\Students\Create.cshtml">Views\Students\Create.cshtml</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="Views\Students\Edit.cshtml">Views\Students\Edit.cshtml</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\BundleConfig.cs">App_Start\BundleConfig.cs</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>System.Web.Optimization bundling and minification is not supported in .NET Core and should be replaced with actual html tags pointing to content files.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="Binding.0006" onclick="toggleRow('row-dotnetupgrade-3', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-3">&#x276F;</button> Manual redirect conflicts with auto-generated version</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-3" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Web.config">Web.config</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>An explicit binding redirect targets a different version than what auto-generation would produce. MSBuild will throw MSB3836 conflict error because it cannot determine which redirect wins.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="Feature.0003" onclick="toggleRow('row-dotnetupgrade-4', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-4">&#x276F;</button> GlobalFilterCollection is not supported in .NET Core and needs to be converted to the corresponding middleware registrations on the application object</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-4" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Global.asax.cs">Global.asax.cs</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\FilterConfig.cs">App_Start\FilterConfig.cs</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>GlobalFilterCollection is not supported in .NET Core and needs to be converted to the corresponding middleware registrations on the application object.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="Feature.0002" onclick="toggleRow('row-dotnetupgrade-5', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-5">&#x276F;</button> Routes registration via RouteCollection is not supported in .NET Core and needs to be converted to the route mappings on the application object</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-5" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Global.asax.cs">Global.asax.cs</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="App_Start\RouteConfig.cs">App_Start\RouteConfig.cs</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Routes registration via RouteCollection is not supported in .NET Core and needs to be converted to the route mappings on the application object.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="NuGet.0001" onclick="toggleRow('row-dotnetupgrade-6', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-6">&#x276F;</button> NuGet package is incompatible</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-6" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="ContosoUniversity.csproj">ContosoUniversity.csproj</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>NuGet package is incompatible with selected target framework.</p><p>Package needs to be upgraded to a version supporting selected project target framework. If there no new package versions supporting new target framework, different package needs to be used and all code needs to be upgraded to new API.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="Project.0001" onclick="toggleRow('row-dotnetupgrade-7', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-7">&#x276F;</button> Project file needs to be converted to SDK-style</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-7" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="ContosoUniversity.csproj">ContosoUniversity.csproj</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Project file needs to be converted to SDK-style. Modern .NET framework projects require a change in the project file format and use SDK corresponding to project flavor and functionality.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="Project.0002" onclick="toggleRow('row-dotnetupgrade-8', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-8">&#x276F;</button> Project&#39;s target framework(s) needs to be changed</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-8" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="ContosoUniversity.csproj">ContosoUniversity.csproj</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Project&#39;s target framework(s) needs to be changed to the new target framework that you selected for this upgrade.</p><p>During upgrade target framework will be adjusted to corresponding platform when applicable. In some cases project would result in multiple target frameworks after the upgrade if it was using features that now have their own platforms in modern .NET frameworks (windows, iOS, Android etc).</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="Feature.1000" onclick="toggleRow('row-dotnetupgrade-9', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-9">&#x276F;</button> Convert application initialization code from Global.asax.cs to .NET Core and clean up Global.asax.cs</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-9" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Global.asax.cs">Global.asax.cs</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Convert application initialization code from Global.asax.cs to .NET Core and clean up Global.asax.cs.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="1" data-default-severity="mandatory" data-rule="Feature.0008" onclick="toggleRow('row-dotnetupgrade-10', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-10">&#x276F;</button> Convert System.Messaging to MSMQ in .NET Core</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-10" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Convert System.Messaging to MSMQ in .NET Core.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="2" data-default-severity="mandatory" data-rule="Msmq" onclick="toggleRow('row-dotnetupgrade-11', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-11">&#x276F;</button> MSMQ &amp; Message Queuing</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">2</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-11" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Microsoft Message Queue (MSMQ) APIs for Windows-based message queuing that are not supported in .NET Core/.NET. MSMQ is a Windows-specific technology. Migrate to RabbitMQ, Azure Service Bus, or other modern message queues.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="2" data-default-severity="mandatory" data-rule="LegacyConfiguration" onclick="toggleRow('row-dotnetupgrade-12', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-12">&#x276F;</button> Legacy Configuration System</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">2</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-12" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Legacy XML-based configuration system (app.config/web.config) that has been replaced by a more flexible configuration model in .NET Core. The old system was rigid and XML-based. Migrate to Microsoft.Extensions.Configuration with JSON/environment variables; use System.Configuration.ConfigurationManager NuGet package as interim bridge if needed.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{}' data-default-effort="4" data-default-severity="mandatory" data-rule="SystemWeb" onclick="toggleRow('row-dotnetupgrade-13', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-13">&#x276F;</button> ASP.NET Framework (System.Web)</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">4</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-13" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Legacy ASP.NET Framework APIs for web applications (System.Web.*) that don&#39;t exist in ASP.NET Core due to architectural differences. ASP.NET Core represents a complete redesign of the web framework. Migrate to ASP.NET Core equivalents or consider System.Web.Adapters package for compatibility.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{}' data-default-effort="1" data-default-severity="potential" data-rule="Api.0002" onclick="toggleRow('row-dotnetupgrade-14', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-14">&#x276F;</button> Source incompatible for selected .NET version</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-14" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Services\NotificationService.cs">Services\NotificationService.cs</span></td><td><span class="position">Line 16, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Data\SchoolContextFactory.cs">Data\SchoolContextFactory.cs</span></td><td><span class="position">Line 9, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 228, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 127, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 179, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 171, Col 28</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 158, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 148, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 138, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 134, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 44, Col 8</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 86, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 75, Col 24</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 65, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 55, Col 20</span></td></tr>
+            <tr><td><span class="file-path" title="Controllers\CoursesController.cs">Controllers\CoursesController.cs</span></td><td><span class="position">Line 51, Col 16</span></td></tr>
+            <tr><td><span class="file-path" title="Global.asax.cs">Global.asax.cs</span></td><td><span class="position">Line 26, Col 12</span></td></tr>
+            <tr><td><span class="file-path" title="Global.asax.cs">Global.asax.cs</span></td><td><span class="position">Line 11, Col 34</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>API is source incompatible for selected .NET version: requires code changes to compile successfully when targeting a new version, such as removing obsolete APIs or changing method signatures.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{}' data-default-effort="1" data-default-severity="potential" data-rule="NuGet.0002" onclick="toggleRow('row-dotnetupgrade-15', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-15">&#x276F;</button> NuGet package upgrade is recommended</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-15" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="ContosoUniversity.csproj">ContosoUniversity.csproj</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>NuGet package upgrade is recommended for selected target framework.</p><p>Standard .NET packages are recommended to have versions matching version of .NET that project targets.</p><p>Some other packages also are known to work better for selected target frameworks.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{}' data-default-effort="1" data-default-severity="potential" data-rule="Binding.0007" onclick="toggleRow('row-dotnetupgrade-16', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-16">&#x276F;</button> Binding redirect forces version downgrade</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-16" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="Web.config">Web.config</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>A binding redirect&#39;s newVersion is lower than the version provided by the NuGet package. This forced downgrade usually causes a load failure at runtime because the expected assembly version is not available.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{}' data-default-effort="1" data-default-severity="optional" data-rule="NuGet.0004" onclick="toggleRow('row-dotnetupgrade-17', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-dotnetupgrade-17">&#x276F;</button> NuGet package contains security vulnerability</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-dotnetupgrade-17" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="ContosoUniversity.csproj">ContosoUniversity.csproj</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>NuGet package contains security vulnerabilities.</p><p>Package needs to be upgraded to a newer version that addresses known security vulnerabilities.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+</div><!-- #tab-issues -->
+<div id="tab-arch" class="tab-panel">
+  <div class="fact-content"><h1 id="architecture-diagram">Architecture Diagram</h1>
+<p>ContosoUniversity is a server-rendered ASP.NET MVC application for managing students, courses, instructors, and departments. It persists academic data in SQL Server LocalDB and sends entity-change notifications through a Windows Message Queuing private queue.</p>
+<h2 id="application-architecture">Application Architecture</h2>
+<div class="mermaid">
+flowchart TD
+    subgraph Client["Client Layer"]
+        Browser["Web Browser"]
+    end
+    subgraph App["Application Layer - ASP.NET MVC 5 on .NET Framework 4.8"]
+        Routes["ASP.NET Routing and MVC Controllers"]
+        Views["Razor Views and JSON Responses"]
+        Uploads["Teaching Material Uploads"]
+        Notify["Notification Service"]
+    end
+    subgraph Data["Data Layer"]
+        EF["Entity Framework Core 3.1"]
+        LocalDB[("SQL Server LocalDB")]
+        Files[("Local File System")]
+    end
+    subgraph Messaging["Messaging"]
+        MSMQ[("Windows Message Queuing")]
+    end
+
+    Browser -->|"HTTP requests"| Routes
+    Routes -->|"selects view or JSON response"| Views
+    Views -->|"HTML and JSON"| Browser
+    Routes -->|"CRUD queries"| EF
+    EF -->|"SQL operations"| LocalDB
+    Routes -->|"save uploaded teaching materials"| Uploads
+    Uploads -->|"image files"| Files
+    Routes -->|"entity change events"| Notify
+    Notify -->|"serialized notification messages"| MSMQ
+    Routes -->|"read pending notifications"| MSMQ
+</div>
+<h3 id="technology-stack-summary">Technology Stack Summary</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Layer</th><th>Technology</th><th>Version</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Runtime</td><td>.NET Framework</td><td>4.8</td><td>Hosts the web application</td></tr>
+<tr><td>Presentation</td><td>ASP.NET MVC</td><td>5.2.9</td><td>Routes HTTP requests to controllers and renders views</td></tr>
+<tr><td>View rendering</td><td>ASP.NET Razor</td><td>3.2.9</td><td>Renders server-side HTML</td></tr>
+<tr><td>Data access</td><td>Entity Framework Core with SQL Server provider</td><td>3.1.32</td><td>Maps application entities and issues database queries</td></tr>
+<tr><td>Database</td><td>SQL Server LocalDB</td><td>Not specified</td><td>Stores academic and notification records</td></tr>
+<tr><td>Messaging</td><td>Windows Message Queuing</td><td>Windows component</td><td>Carries serialized entity-change notifications</td></tr>
+<tr><td>UI assets</td><td>Bootstrap, jQuery</td><td>5.3.3, 3.7.1</td><td>Provides client-side styling and interactions</td></tr>
+<tr><td>Serialization</td><td>Newtonsoft.Json</td><td>13.0.3</td><td>Serializes notification messages for the queue</td></tr>
+</tbody></table></div>
+<h3 id="data-storage-external-services">Data Storage &amp; External Services</h3>
+<p>Academic and notification data use SQL Server LocalDB configured through <code>DefaultConnection</code> in <code>Web.config</code>. Teaching-material images are stored under the application&#39;s local <code>Uploads/TeachingMaterials</code> directory. Entity-change notifications are serialized as JSON and sent to a configured MSMQ private queue; the notifications controller reads queued messages and returns them as JSON. No external HTTP API or remote cache is configured in the inspected application settings.</p>
+<h3 id="key-architectural-decisions">Key Architectural Decisions</h3>
+<ul>
+<li>ASP.NET MVC controllers handle requests and use a shared base controller that creates an EF Core <code>SchoolContext</code> through <code>SchoolContextFactory</code>; the context is not registered through dependency injection.</li>
+<li>EF Core maps <code>Student</code> and <code>Instructor</code> to the <code>Person</code> table using table-per-hierarchy inheritance, with relationship mappings for course assignments and instructor office assignments.</li>
+<li>Notifications use MSMQ separately from the relational database, while the dashboard retrieves pending messages through a controller endpoint.</li>
+</ul>
+<h2 id="component-relationships">Component Relationships</h2>
+<div class="mermaid">
+flowchart LR
+    subgraph Presentation["Presentation"]
+        AcademicControllers["Students, Courses, Instructors, and Departments Controllers"]
+        HomeController["HomeController"]
+        NotificationsController["NotificationsController"]
+        RazorViews["Razor Views"]
+    end
+    subgraph Business["Shared Web Logic"]
+        BaseController["BaseController"]
+        NotificationService["NotificationService"]
+    end
+    subgraph DataAccess["Data Access"]
+        ContextFactory["SchoolContextFactory"]
+        SchoolContext["SchoolContext"]
+        DomainModels["Academic and Notification Models"]
+    end
+    subgraph Infrastructure["Infrastructure"]
+        Startup["Application Startup and DbInitializer"]
+        ErrorFilter["HandleErrorAttribute"]
+        SQLStore[("SQL Server LocalDB")]
+        MessageQueue[("MSMQ Private Queue")]
+        UploadStore[("Teaching Materials Directory")]
+    end
+
+    AcademicControllers -->|"inherit shared context and notification behavior"| BaseController
+    NotificationsController -->|"inherits shared context and queue service"| BaseController
+    HomeController -->|"returns pages"| RazorViews
+    AcademicControllers -->|"returns pages"| RazorViews
+    NotificationsController -->|"returns dashboard or notification JSON"| RazorViews
+    BaseController -->|"creates"| ContextFactory
+    ContextFactory -->|"configures"| SchoolContext
+    AcademicControllers -->|"queries and saves"| SchoolContext
+    SchoolContext -->|"maps"| DomainModels
+    SchoolContext -->|"persists via EF Core SQL Server provider"| SQLStore
+    Startup -->|"creates context and seeds data"| SchoolContext
+    BaseController -->|"sends entity change notifications"| NotificationService
+    NotificationsController -->|"reads queued notifications"| NotificationService
+    NotificationService -->|"sends and receives messages"| MessageQueue
+    AcademicControllers -->|"saves uploaded images"| UploadStore
+    ErrorFilter -.->|"handles unhandled MVC errors"| AcademicControllers
+    ErrorFilter -.->|"handles unhandled MVC errors"| NotificationsController
+</div>
+<h3 id="component-inventory">Component Inventory</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Component</th><th>Layer</th><th>Type</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>StudentsController, CoursesController, InstructorsController, DepartmentsController</td><td>Presentation</td><td>MVC Controllers</td><td>Handle academic record listing, detail, and CRUD requests</td></tr>
+<tr><td>HomeController</td><td>Presentation</td><td>MVC Controller</td><td>Serves the home, about, and contact pages</td></tr>
+<tr><td>NotificationsController</td><td>Presentation</td><td>MVC Controller</td><td>Serves the notification dashboard and notification JSON endpoints</td></tr>
+<tr><td>Razor Views</td><td>Presentation</td><td>MVC Views</td><td>Render server-side pages for the controllers</td></tr>
+<tr><td>BaseController</td><td>Shared Web Logic</td><td>MVC Base Controller</td><td>Creates the shared data context and exposes notification behavior to derived controllers</td></tr>
+<tr><td>NotificationService</td><td>Shared Web Logic</td><td>Service</td><td>Serializes entity-change notifications and reads messages from MSMQ</td></tr>
+<tr><td>SchoolContextFactory</td><td>Data Access</td><td>Context Factory</td><td>Builds EF Core SQL Server options from the configured connection string</td></tr>
+<tr><td>SchoolContext</td><td>Data Access</td><td>EF Core DbContext</td><td>Defines entity sets and relational mappings</td></tr>
+<tr><td>Academic and Notification Models</td><td>Data Access</td><td>Entity and View Models</td><td>Represent students, courses, instructors, departments, enrollments, and notifications</td></tr>
+<tr><td>Application Startup and DbInitializer</td><td>Infrastructure</td><td>Startup and Seeder</td><td>Registers MVC routes, filters, and bundles, then creates and seeds the database</td></tr>
+<tr><td>HandleErrorAttribute</td><td>Infrastructure</td><td>MVC Exception Filter</td><td>Handles unhandled MVC errors</td></tr>
+<tr><td>SQL Server LocalDB</td><td>Infrastructure</td><td>Relational Database</td><td>Persists application records</td></tr>
+<tr><td>MSMQ Private Queue</td><td>Infrastructure</td><td>Message Queue</td><td>Holds serialized entity-change notifications</td></tr>
+<tr><td>Teaching Materials Directory</td><td>Infrastructure</td><td>File Storage</td><td>Stores uploaded course teaching-material images</td></tr>
+</tbody></table></div>
+</div>
+</div>
+<div id="tab-api" class="tab-panel">
+  <div class="fact-content"><h1 id="api-service-communication-contracts">API &amp; Service Communication Contracts</h1>
+<p>The application exposes MVC page routes for school management and two JSON notification actions; it has no separate versioned REST API or gateway. Browser requests are handled synchronously by one web application, with notification messages handed to MSMQ for later retrieval.</p>
+<h2 id="service-catalog">Service Catalog</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Port</th><th>Category</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>ContosoUniversity web application</td><td>Project settings: development port 58801; IIS URL <code>https://localhost:44300/</code> (SSL port setting is empty)</td><td>Business</td><td>Single ASP.NET MVC 5 web application on .NET Framework 4.8; serves Razor pages and JSON notification actions.</td></tr>
+</tbody></table></div>
+<p>No additional deployable project, Compose service, or Kubernetes service was found. SQL Server LocalDB and MSMQ are external infrastructure dependencies, not application services in this project.</p>
+<h2 id="api-endpoints-inventory">API Endpoints Inventory</h2>
+<p>Routes use the default <code>/{controller}/{action}/{id}</code> MVC route; <code>id</code> is optional. There is no API versioning scheme. The application is primarily a server-rendered MVC site rather than a REST API. Non-POST MVC actions below are intended for page retrieval but do not declare an explicit HTTP-verb attribute.</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Method</th><th>Path</th><th>Request Type</th><th>Response Type</th></tr></thead><tbody>
+<tr><td>HomeController</td><td>GET</td><td><code>/</code>, <code>/Home/Index</code></td><td>None</td><td>Razor view</td></tr>
+<tr><td>HomeController</td><td>GET</td><td><code>/Home/About</code></td><td>None</td><td>Razor view with <code>EnrollmentDateGroup</code> collection</td></tr>
+<tr><td>HomeController</td><td>GET</td><td><code>/Home/Contact</code>, <code>/Home/Error</code>, <code>/Home/Unauthorized</code></td><td>None</td><td>Razor view</td></tr>
+<tr><td>StudentsController</td><td>GET</td><td><code>/Students/Index</code></td><td>Query: <code>sortOrder</code>, <code>currentFilter</code>, <code>searchString</code>, <code>page</code></td><td>Razor view with <code>PaginatedList&lt;Student&gt;</code></td></tr>
+<tr><td>StudentsController</td><td>GET</td><td><code>/Students/Details/{id}</code>, <code>/Students/Create</code>, <code>/Students/Edit/{id}</code>, <code>/Students/Delete/{id}</code></td><td>Optional route/query <code>id</code> where applicable</td><td>Razor views using <code>Student</code></td></tr>
+<tr><td>StudentsController</td><td>POST</td><td><code>/Students/Create</code>, <code>/Students/Edit</code></td><td>Form-bound <code>Student</code></td><td>Redirect to <code>/Students/Index</code> on success; form view on validation/save failure</td></tr>
+<tr><td>StudentsController</td><td>POST</td><td><code>/Students/Delete/{id}</code></td><td>Route/form <code>id</code></td><td>Redirect to <code>/Students/Index</code></td></tr>
+<tr><td>CoursesController</td><td>GET</td><td><code>/Courses/Index</code>, <code>/Courses/Details/{id}</code>, <code>/Courses/Create</code>, <code>/Courses/Edit/{id}</code>, <code>/Courses/Delete/{id}</code></td><td>Optional route/query <code>id</code> where applicable</td><td>Razor views using <code>Course</code></td></tr>
+<tr><td>CoursesController</td><td>POST</td><td><code>/Courses/Create</code>, <code>/Courses/Edit</code></td><td>Form-bound <code>Course</code>; optional multipart <code>teachingMaterialImage</code></td><td>Redirect to <code>/Courses/Index</code> on success; form view on validation/upload failure</td></tr>
+<tr><td>CoursesController</td><td>POST</td><td><code>/Courses/Delete/{id}</code></td><td>Route/form <code>id</code></td><td>Redirect to <code>/Courses/Index</code></td></tr>
+<tr><td>InstructorsController</td><td>GET</td><td><code>/Instructors/Index</code>, <code>/Instructors/Details/{id}</code>, <code>/Instructors/Create</code>, <code>/Instructors/Edit/{id}</code>, <code>/Instructors/Delete/{id}</code></td><td>Query: <code>id</code>, <code>courseID</code> for Index; optional <code>id</code> for other applicable actions</td><td>Razor views using <code>Instructor</code> or <code>InstructorIndexData</code></td></tr>
+<tr><td>InstructorsController</td><td>POST</td><td><code>/Instructors/Create</code>, <code>/Instructors/Edit</code></td><td>Form-bound <code>Instructor</code> or route/query <code>id</code>; optional <code>selectedCourses[]</code></td><td>Redirect to <code>/Instructors/Index</code> on success; form view on validation/save failure</td></tr>
+<tr><td>InstructorsController</td><td>POST</td><td><code>/Instructors/Delete/{id}</code></td><td>Route/form <code>id</code></td><td>Redirect to <code>/Instructors/Index</code></td></tr>
+<tr><td>DepartmentsController</td><td>GET</td><td><code>/Departments/Index</code>, <code>/Departments/Details/{id}</code>, <code>/Departments/Create</code>, <code>/Departments/Edit/{id}</code>, <code>/Departments/Delete/{id}</code></td><td>Optional route/query <code>id</code> where applicable</td><td>Razor views using <code>Department</code></td></tr>
+<tr><td>DepartmentsController</td><td>POST</td><td><code>/Departments/Create</code>, <code>/Departments/Edit</code></td><td>Form-bound <code>Department</code></td><td>Redirect to <code>/Departments/Index</code> on success; form view on validation/save or concurrency failure</td></tr>
+<tr><td>DepartmentsController</td><td>POST</td><td><code>/Departments/Delete/{id}</code></td><td>Route/form <code>id</code></td><td>Redirect to <code>/Departments/Index</code></td></tr>
+<tr><td>NotificationsController</td><td>GET</td><td><code>/Notifications/GetNotifications</code></td><td>None</td><td>JSON <code>{ success, notifications, count }</code>; returns at most 10 <code>Notification</code> items</td></tr>
+<tr><td>NotificationsController</td><td>POST</td><td><code>/Notifications/MarkAsRead/{id}</code> or <code>/Notifications/MarkAsRead?id={id}</code></td><td>Form/query/route integer <code>id</code></td><td>JSON <code>{ success }</code>; current implementation does not persist read state</td></tr>
+<tr><td>NotificationsController</td><td>GET</td><td><code>/Notifications/Index</code></td><td>None</td><td>Notification dashboard Razor view</td></tr>
+</tbody></table></div>
+<p>Successful form writes generally use the Post/Redirect/Get pattern. Missing required IDs can return HTTP 400, and some lookups return HTTP 404; other lookups use <code>Single()</code> and may fail if no row matches. Validation failures re-render the form. The notification JSON actions return success/error objects rather than setting distinct HTTP status codes. Controller comments call the notification routes <code>/api/notifications</code>, but no such route prefix is configured; the effective paths follow the default MVC route shown above. Write actions use <code>[HttpPost]</code> and anti-forgery validation.</p>
+<h2 id="management-observability-endpoints">Management &amp; Observability Endpoints</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Endpoint</th><th>Custom Metrics (if any)</th></tr></thead><tbody>
+<tr><td>ContosoUniversity web application</td><td>None found; no health-check, metrics, or management route is configured</td><td>None found</td></tr>
+</tbody></table></div>
+<p>No Swagger/OpenAPI UI, Actuator-style endpoint, or custom metric registration was found.</p>
+<h2 id="dtos-contracts">DTOs &amp; Contracts</h2>
+<p>There are no dedicated API DTO classes. MVC forms bind directly to mutable domain entities: <code>Student</code>, <code>Course</code>, <code>Instructor</code>, and <code>Department</code> are request models for create/edit actions and are also passed to Razor views as response models. <code>Person</code> is the base class for <code>Student</code> and <code>Instructor</code>. <code>Enrollment</code>, <code>CourseAssignment</code>, and <code>OfficeAssignment</code> appear as related domain data in views; they are not independent API resources in the controllers.</p>
+<p><code>InstructorIndexData</code>, <code>AssignedCourseData</code>, <code>EnrollmentDateGroup</code>, and <code>PaginatedList&lt;T&gt;</code> are server-rendered view models, not gateway aggregation DTOs. <code>Notification</code> is serialized as the queue message and is returned by the notification JSON action inside an anonymous response wrapper. These classes are mutable; no immutable record-style contract types were found. MVC <code>JsonResult</code> uses the framework serializer, while queue payloads use Newtonsoft.Json. No OpenAPI/Swagger specification, protobuf schema, GraphQL schema, or custom MVC JSON serializer configuration was found.</p>
+<h2 id="communication-patterns">Communication Patterns</h2>
+<ul>
+<li><strong>Synchronous requests:</strong> Browser-to-MVC communication uses HTTP. Controllers directly query or update <code>SchoolContext</code> through EF Core and SQL Server; there are no inter-service HTTP, gRPC, or gateway calls.</li>
+<li><strong>Asynchronous messaging:</strong> After a successful create/update/delete, controllers call <code>NotificationService</code>, which serializes a <code>Notification</code> and sends it to MSMQ. Enqueueing is initiated synchronously during the request, while the message is retrieved later by <code>GET /Notifications/GetNotifications</code>. There is no independent queue consumer. The endpoint drains up to 10 messages; <code>Receive</code> waits up to one second for each read. <code>MarkAsRead</code> currently performs no persistence.</li>
+<li><strong>Resilience:</strong> No retry, circuit breaker, bulkhead, or fallback policy was found for database or HTTP calls. Notification send failures are logged and swallowed so they do not undo the saved entity; receive errors are converted to <code>null</code> by the service, which can make a queue read failure appear as an empty successful result.</li>
+<li><strong>Discovery and gateway:</strong> No service discovery, client-side load balancing, API gateway, or gateway aggregation is present. Application logic and data composition occur in-process through controller queries and view models.</li>
+<li><strong>Startup dependency:</strong> <code>Application_Start</code> synchronously opens the configured SQL Server LocalDB context and initializes seed data before normal request handling. Each controller&#39;s base class also constructs <code>NotificationService</code>, which checks for or creates its queue.</li>
+<li><strong>Security:</strong> No application-level authentication or authorization attributes/checks were found; the global authorization filter is commented out. The project configures IIS Express with Windows authentication enabled and anonymous authentication disabled, so effective authentication depends on the hosting configuration. HTTPS is listed as the IIS Express development URL, but no application-level TLS enforcement or production TLS configuration was found.</li>
+</ul>
+<h2 id="service-technology-matrix">Service Technology Matrix</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Web</th><th>Data Access</th></tr></thead><tbody>
+<tr><td>ContosoUniversity web application</td><td>ASP.NET MVC 5, Razor views; JSON <code>JsonResult</code> actions</td><td>EF Core 3.1 with SQL Server provider</td></tr>
+</tbody></table></div>
+<p>No service uses discovery, gateway functionality, health/Actuator endpoints, a caching layer, or metrics export.</p>
+<h2 id="service-communication-sequence">Service Communication Sequence</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant Client
+    participant App as "ContosoUniversity"
+    participant DB as "SQL Server LocalDB"
+    participant Queue as "MSMQ"
+
+    Client->>App: GET /Students/Create
+    App-->>Client: Student form
+    Client->>App: POST /Students/Create with Student
+    App->>DB: SaveChanges
+    alt Database save succeeds
+        DB-->>App: Saved Student and ID
+        App->>Queue: Serialize and enqueue Notification
+        Note over App,Queue: Enqueue happens before the HTTP response; later retrieval is separate
+        App-->>Client: 302 redirect to /Students/Index
+    else Database save fails
+        DB-->>App: Save error
+        App-->>Client: Student form with error
+    end
+    Client->>App: GET /Notifications/GetNotifications
+    App->>Queue: Receive up to 10 messages; 1 second timeout per read
+    Queue-->>App: Notification messages or no message
+    App-->>Client: JSON success, notifications, and count
+</div>
+</div>
+</div>
+<div id="tab-config" class="tab-panel">
+  <div class="fact-content"><h1 id="configuration-externalized-settings-inventory">Configuration &amp; Externalized Settings Inventory</h1>
+<p>The project has a small, file-based configuration surface centered on <code>Web.config</code>, with build and dependency settings in the legacy MSBuild project and NuGet package manifest. No environment-specific configuration, external configuration service, or secret-store integration was found.</p>
+<h2 id="configuration-sources">Configuration Sources</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Source</th><th>Type</th><th>Path/Location</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Application configuration</td><td>ASP.NET configuration</td><td><code>Web.config</code></td><td>Contains the <code>DefaultConnection</code> connection string, application settings, ASP.NET request/runtime settings, and assembly binding redirects.</td></tr>
+<tr><td>View configuration</td><td>ASP.NET MVC/Razor configuration</td><td><code>Views/Web.config</code></td><td>Configures Razor namespaces, view base types, view request handling, and duplicate <code>webpages:*</code> settings.</td></tr>
+<tr><td>Build configuration</td><td>MSBuild project</td><td><code>ContosoUniversity.csproj</code></td><td>Defines target framework, Debug/Release properties, IIS Express settings, and project references.</td></tr>
+<tr><td>Dependency configuration</td><td>NuGet package manifest</td><td><code>packages.config</code></td><td>Pins package versions for the .NET Framework project.</td></tr>
+<tr><td>Configuration transforms</td><td>MSBuild web.config transforms</td><td><code>Web.Debug.config</code>, <code>Web.Release.config</code></td><td>Referenced by the project file but not present in the workspace; no transform overrides were available to inventory.</td></tr>
+<tr><td>Environment launch settings</td><td>ASP.NET Core launch settings</td><td><code>Properties/launchSettings.json</code></td><td>Not found.</td></tr>
+<tr><td>External configuration and secret stores</td><td>Config server / secret store</td><td>Not found</td><td>No Azure App Configuration, Key Vault, AWS Secrets Manager, Vault, Consul, or external configuration repository reference was found.</td></tr>
+<tr><td>Container/orchestrator configuration</td><td>Docker / Compose / Kubernetes</td><td>Not found</td><td>No container environment overrides, resource limits, or deployment health checks were found in this project.</td></tr>
+</tbody></table></div>
+<h2 id="build-profiles">Build Profiles</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Profile</th><th>Activation</th><th>Purpose</th><th>Key Dependencies/Plugins</th></tr></thead><tbody>
+<tr><td>Debug</td><td>MSBuild <code>Configuration=Debug</code>; default when <code>Configuration</code> is unset</td><td>Development build with symbols, full debug information, no optimization, and <code>DEBUG;TRACE</code> constants.</td><td>No profile-specific dependencies or plugins. Output path: <code>bin\</code>.</td></tr>
+<tr><td>Release</td><td>MSBuild <code>Configuration=Release</code></td><td>Optimized build with symbols and <code>TRACE</code> constant.</td><td>No profile-specific dependencies or plugins. Output path: <code>bin\</code>.</td></tr>
+</tbody></table></div>
+<p>Both configurations target <code>AnyCPU</code> by default. The project targets .NET Framework <code>v4.8</code>; <code>packages.config</code> records package target framework <code>net482</code>.</p>
+<h2 id="runtime-profiles">Runtime Profiles</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Profile</th><th>Activation Method</th><th>Config Files</th><th>Key Overrides</th></tr></thead><tbody>
+<tr><td>Default</td><td>ASP.NET/IIS configuration; no environment selector is configured in the project</td><td><code>Web.config</code>; <code>Views/Web.config</code></td><td><code>Web.config</code> supplies the LocalDB connection, app settings, request limits, and compilation setting. No <code>ASPNETCORE_ENVIRONMENT</code> or equivalent profile switch was found.</td></tr>
+<tr><td>Debug transform</td><td>Would be selected by a Web Publishing Pipeline Debug configuration</td><td><code>Web.Debug.config</code> is referenced by the project but absent</td><td>No overrides can be identified.</td></tr>
+<tr><td>Release transform</td><td>Would be selected by a Web Publishing Pipeline Release configuration</td><td><code>Web.Release.config</code> is referenced by the project but absent</td><td>No overrides can be identified.</td></tr>
+</tbody></table></div>
+<p>No separate per-environment runtime files or combined profile activation are configured.</p>
+<h2 id="properties-inventory">Properties Inventory</h2>
+<h3 id="contosouniversity-web-application">ContosoUniversity web application</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Property Key</th><th>Default</th><th>Profiles</th><th>Source</th></tr></thead><tbody>
+<tr><td><code>connectionStrings:DefaultConnection</code></td><td><code>Data Source=(LocalDb)\MSSQLLocalDB;Initial Catalog=ContosoUniversityNoAuthEFCore;Integrated Security=True;MultipleActiveResultSets=True</code></td><td>Default; no overrides found</td><td><code>Web.config</code></td></tr>
+<tr><td><code>appSettings:webpages:Version</code></td><td><code>3.0.0.0</code></td><td>Default; duplicated in <code>Views/Web.config</code></td><td><code>Web.config</code>, <code>Views/Web.config</code></td></tr>
+<tr><td><code>appSettings:webpages:Enabled</code></td><td><code>false</code></td><td>Default; duplicated in <code>Views/Web.config</code></td><td><code>Web.config</code>, <code>Views/Web.config</code></td></tr>
+<tr><td><code>appSettings:ClientValidationEnabled</code></td><td><code>true</code></td><td>Default</td><td><code>Web.config</code></td></tr>
+<tr><td><code>appSettings:UnobtrusiveJavaScriptEnabled</code></td><td><code>true</code></td><td>Default</td><td><code>Web.config</code></td></tr>
+<tr><td><code>appSettings:NotificationQueuePath</code></td><td><code>.\Private$\ContosoUniversityNotifications</code></td><td>Default; code fallback uses the same path if this setting is missing</td><td><code>Web.config</code>; read through <code>ConfigurationManager.AppSettings</code></td></tr>
+<tr><td><code>system.web:compilation@debug</code></td><td><code>true</code></td><td>Default; no transform override found</td><td><code>Web.config</code></td></tr>
+<tr><td><code>system.web:compilation@targetFramework</code></td><td><code>4.8</code></td><td>Default</td><td><code>Web.config</code></td></tr>
+<tr><td><code>system.web:httpRuntime@targetFramework</code></td><td><code>4.8</code></td><td>Default</td><td><code>Web.config</code></td></tr>
+<tr><td><code>system.web:httpRuntime@maxRequestLength</code></td><td><code>10240</code> (ASP.NET setting, KB)</td><td>Default</td><td><code>Web.config</code></td></tr>
+<tr><td><code>system.web:httpRuntime@executionTimeout</code></td><td><code>3600</code> (seconds)</td><td>Default</td><td><code>Web.config</code></td></tr>
+<tr><td><code>system.webServer:validation@validateIntegratedModeConfiguration</code></td><td><code>false</code></td><td>Default</td><td><code>Web.config</code></td></tr>
+<tr><td><code>system.webServer:security:requestFiltering:requestLimits@maxAllowedContentLength</code></td><td><code>10485760</code> (bytes)</td><td>Default</td><td><code>Web.config</code></td></tr>
+<tr><td><code>ContosoUniversity.csproj:UseIISExpress</code></td><td><code>true</code></td><td>Debug and Release</td><td><code>ContosoUniversity.csproj</code></td></tr>
+<tr><td><code>ContosoUniversity.csproj:IISExpressAnonymousAuthentication</code></td><td><code>disabled</code></td><td>Debug and Release</td><td><code>ContosoUniversity.csproj</code></td></tr>
+<tr><td><code>ContosoUniversity.csproj:IISExpressWindowsAuthentication</code></td><td><code>enabled</code></td><td>Debug and Release</td><td><code>ContosoUniversity.csproj</code></td></tr>
+<tr><td><code>ContosoUniversity.csproj:DevelopmentServerPort</code></td><td><code>58801</code></td><td>Visual Studio development server settings</td><td><code>ContosoUniversity.csproj</code></td></tr>
+<tr><td><code>ContosoUniversity.csproj:IISUrl</code></td><td><code>https://localhost:44300/</code></td><td>Visual Studio/IIS Express settings</td><td><code>ContosoUniversity.csproj</code></td></tr>
+<tr><td><code>Views/Web.config:system.web.webPages.razor:host@factoryType</code></td><td><code>System.Web.Mvc.MvcWebRazorHostFactory</code>, MVC <code>3.0.0.0</code> assembly version</td><td>Default</td><td><code>Views/Web.config</code></td></tr>
+<tr><td><code>Views/Web.config:system.web.webPages.razor:pages@pageBaseType</code></td><td><code>System.Web.Mvc.WebViewPage</code></td><td>Default</td><td><code>Views/Web.config</code></td></tr>
+<tr><td><code>Views/Web.config:system.web:pages@validateRequest</code></td><td><code>false</code></td><td>Default</td><td><code>Views/Web.config</code></td></tr>
+</tbody></table></div>
+<p>The configuration also defines assembly binding redirects for ASP.NET MVC/WebPages, Newtonsoft.Json, EF Core and Microsoft.Extensions assemblies. These are version-specific runtime assembly resolution rules in <code>Web.config</code>&#39;s <code>&lt;runtime&gt;&lt;assemblyBinding&gt;</code> section.</p>
+<h2 id="startup-parameters-resource-requirements">Startup Parameters &amp; Resource Requirements</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>JVM/Runtime Options</th><th>Memory</th><th>Instance Count</th></tr></thead><tbody>
+<tr><td>ContosoUniversity web application</td><td>ASP.NET on .NET Framework 4.8 under IIS/IIS Express; IIS Express is enabled in <code>ContosoUniversity.csproj</code>; no JVM or explicit startup command-line options found</td><td>Not specified</td><td>Not specified</td></tr>
+<tr><td>LocalDB</td><td>No explicit startup parameters found</td><td>Not specified</td><td>Not specified</td></tr>
+<tr><td>MSMQ private queue</td><td>Queue path is configurable with <code>NotificationQueuePath</code>; no process startup parameters found</td><td>Not specified</td><td>Not specified</td></tr>
+</tbody></table></div>
+<p>No Docker/Kubernetes resource allocations, CPU limits, scaling settings, or heap settings were found.</p>
+<h2 id="startup-dependency-chain">Startup Dependency Chain</h2>
+<ol>
+<li>The ASP.NET application starts under IIS/IIS Express.</li>
+<li>During <code>Application_Start</code>, <code>Global.asax.cs</code> initializes the EF Core context and invokes <code>DbInitializer.Initialize</code>; the configured SQL Server LocalDB instance and database therefore need to be reachable for application startup to complete.</li>
+<li>When the notification service is instantiated, it checks for the configured MSMQ private queue and creates it if absent. MSMQ and sufficient Windows queue permissions are required for that operation.</li>
+</ol>
+<p>No explicit service wait scripts, readiness probes, health checks, startup retries, or timeout configuration were found.</p>
+<h2 id="secrets-sensitive-configuration">Secrets &amp; Sensitive Configuration</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Secret Reference</th><th>Type</th><th>Storage (masked)</th></tr></thead><tbody>
+<tr><td><code>connectionStrings:DefaultConnection</code></td><td>Database connection string; sensitive by configuration convention</td><td><code>Web.config</code>; contains LocalDB and Windows Integrated Security settings. No password or credential value is configured.</td></tr>
+<tr><td>Windows identity used by Integrated Security</td><td>Database access identity</td><td>Supplied by the hosting process/Windows environment; no username, password, or secret reference is stored in the repository.</td></tr>
+</tbody></table></div>
+<h3 id="secrets-provisioning-workflow">Secrets Provisioning Workflow</h3>
+<p>No secrets provisioning workflow, secret manager integration, encrypted configuration, managed identity setup, or deployment-time secret binding was found. The configured database connection uses Windows Integrated Security, so database access depends on the identity under which IIS/IIS Express runs and on the corresponding local SQL Server permissions. Other secret requirements, if any, are not represented in the available project configuration.</p>
+<h2 id="feature-flags">Feature Flags</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Flag Name</th><th>Default</th><th>Controlled By</th></tr></thead><tbody>
+<tr><td>None found</td><td>N/A</td><td>No feature-flag framework, conditional feature configuration, or application toggle was identified in the project configuration.</td></tr>
+</tbody></table></div>
+<h2 id="framework-runtime-versions">Framework &amp; Runtime Versions</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Component</th><th>Version</th><th>Source</th></tr></thead><tbody>
+<tr><td>.NET Framework target</td><td>4.8 (<code>v4.8</code>)</td><td><code>ContosoUniversity.csproj</code>, <code>Web.config</code></td></tr>
+<tr><td>ASP.NET MVC</td><td>5.2.9</td><td><code>packages.config</code>, <code>Web.config</code> binding redirect</td></tr>
+<tr><td>ASP.NET Razor</td><td>3.2.9 package</td><td><code>packages.config</code>; Razor view configuration uses assembly version 3.0.0.0 in <code>Views/Web.config</code></td></tr>
+<tr><td>Entity Framework Core</td><td>3.1.32</td><td><code>packages.config</code>, <code>Web.config</code> binding redirects</td></tr>
+<tr><td>Microsoft.Data.SqlClient</td><td>2.1.4</td><td><code>packages.config</code>, <code>Web.config</code> binding redirect</td></tr>
+<tr><td>Newtonsoft.Json</td><td>13.0.3</td><td><code>packages.config</code>, <code>Web.config</code> binding redirect</td></tr>
+<tr><td>Microsoft.Extensions configuration/dependency injection/logging/options packages</td><td>3.1.32</td><td><code>packages.config</code>, <code>Web.config</code> binding redirects</td></tr>
+<tr><td>MSBuild project format</td><td>ToolsVersion 15.0</td><td><code>ContosoUniversity.csproj</code></td></tr>
+<tr><td>NuGet package format</td><td><code>packages.config</code></td><td><code>packages.config</code></td></tr>
+<tr><td>IIS Express</td><td>Enabled; version not pinned</td><td><code>ContosoUniversity.csproj</code></td></tr>
+</tbody></table></div>
+<p>&gt; Note: Some configuration sources or properties could not be fully identified because the referenced web.config transforms are missing and no deployment/environment configuration was present in the workspace.</p>
+</div>
+</div>
+<div id="tab-workflows" class="tab-panel">
+  <div class="fact-content"><h1 id="core-business-workflows">Core Business Workflows</h1>
+<p>Contoso University는 학생, 강사, 학과와 강좌 정보를 관리하고 학생의 수강 및 성적 정보를 조회하는 학교 업무 애플리케이션입니다. 주요 사용 흐름은 학생 등록, 강좌&#183;강사 배정 관리와 변경 알림 확인입니다.</p>
+<h2 id="domain-entities">Domain Entities</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Entity</th><th>Service / Bounded Context</th><th>Description</th><th>Key Relationships</th></tr></thead><tbody>
+<tr><td>Person</td><td>학교 인사&#183;학생 관리</td><td>학생과 강사의 공통 인적 정보를 나타내는 기반 개념입니다.</td><td>Student와 Instructor의 상위 개념입니다.</td></tr>
+<tr><td>Student</td><td>학생 관리</td><td>학교에 등록된 학생과 등록일을 나타냅니다.</td><td>여러 Enrollment를 통해 Course와 연결됩니다.</td></tr>
+<tr><td>Instructor</td><td>강사&#183;교직원 관리</td><td>강사와 채용일을 나타냅니다.</td><td>CourseAssignment로 강좌를 담당하고, OfficeAssignment로 사무실을 배정받으며, Department를 관리할 수 있습니다.</td></tr>
+<tr><td>Department</td><td>학과 관리</td><td>예산과 시작일을 가진 학과를 나타냅니다.</td><td>여러 Course를 소유하고 Instructor를 관리자로 둘 수 있습니다.</td></tr>
+<tr><td>Course</td><td>교육과정 관리</td><td>학과가 제공하는 강좌와 학점을 나타냅니다.</td><td>하나의 Department에 속하고 Enrollment 및 CourseAssignment를 통해 학생&#183;강사와 연결됩니다.</td></tr>
+<tr><td>Enrollment</td><td>수강 관리</td><td>한 학생의 한 강좌 수강 및 선택적 성적을 나타냅니다.</td><td>Student와 Course를 연결합니다. 성적은 미입력일 수 있으며 입력된 경우 A, B, C, D, F 중 하나입니다.</td></tr>
+<tr><td>CourseAssignment</td><td>강의 배정</td><td>강사와 강좌 간 담당 관계를 나타냅니다.</td><td>Instructor와 Course의 다대다 관계를 연결합니다.</td></tr>
+<tr><td>OfficeAssignment</td><td>사무실 배정</td><td>강사 한 명의 사무실 위치를 나타냅니다.</td><td>Instructor와 일대일 관계입니다.</td></tr>
+<tr><td>Notification</td><td>변경 알림</td><td>학교 엔터티의 생성&#183;수정&#183;삭제 내용을 알림 메시지로 표현합니다.</td><td>알림 대상의 종류와 식별자를 참조하며, 현재 알림 서비스는 메시지 큐를 통해 소비자에게 전달합니다.</td></tr>
+</tbody></table></div>
+<h2 id="service-to-domain-mapping">Service-to-Domain Mapping</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Domain Context</th><th>Owned Entities</th><th>External Dependencies</th></tr></thead><tbody>
+<tr><td>ContosoUniversity 웹 애플리케이션</td><td>학생&#183;교육과정&#183;학과&#183;강사 관리</td><td>Person, Student, Instructor, Department, Course, Enrollment, CourseAssignment, OfficeAssignment</td><td>관계형 학교 데이터베이스</td></tr>
+<tr><td>알림 기능 (웹 애플리케이션 내부)</td><td>변경 알림</td><td>Notification</td><td>알림 메시지 큐; 별도 배포 서비스는 확인되지 않았습니다.</td></tr>
+</tbody></table></div>
+<p>애플리케이션은 단일 MVC 웹 애플리케이션으로 구성되어 별도 마이크로서비스 간 REST/API 호출이나 공유 데이터베이스 경계는 없습니다. 학교 데이터의 원본은 학교 데이터베이스이며, 알림 기능은 엔터티 변경 후 메시지 큐로 이벤트를 보내고 알림 화면이 큐에서 메시지를 읽습니다. Student와 Course 간 수강 정보는 Enrollment로, Instructor와 Course 간 담당 정보는 CourseAssignment로 연결됩니다.</p>
+<h2 id="primary-workflows">Primary Workflows</h2>
+<h3 id="workflow-1">Workflow 1: 학생 등록 및 변경 알림</h3>
+<p>직원이 <code>POST /Students/Create</code>로 학생 정보를 제출합니다. 시스템은 Person 공통 필수 이름 규칙과 Student의 등록일 검증을 적용하고, 유효하지 않으면 입력 화면에 오류를 표시합니다. 유효한 경우 학생을 학교 데이터베이스에 저장한 다음 Student 생성 알림을 큐에 보냅니다. 알림 전송 실패는 학생 저장을 되돌리지 않으며, 학생 등록은 성공으로 처리됩니다. 등록일 기본값은 오늘이며, 학생 목록에서는 이름&#183;등록일 검색, 정렬 및 페이지 단위 조회를 지원합니다.</p>
+<p>학생 상세 화면에서는 기존 Enrollment와 Course를 함께 조회할 수 있지만, 현재 컨트롤러에는 학생의 수강 신청이나 성적 변경을 생성하는 사용자 흐름이 없습니다. 초기 데이터 생성 과정에서 샘플 Enrollment를 입력합니다.</p>
+<h3 id="workflow-2">Workflow 2: 강좌와 교육 자료 관리</h3>
+<p>직원이 <code>POST /Courses/Create</code> 또는 <code>POST /Courses/Edit/{id}</code>로 강좌 정보를 제출하고 선택적으로 교육 자료 이미지를 첨부합니다. 모델 유효성 검사 후 이미지가 있으면 확장자와 최대 5MB 크기를 확인합니다. 업로드가 거부되거나 실패하면 폼에 오류를 표시하고 강좌 저장을 진행하지 않습니다. 검증된 파일은 강좌 ID와 고유 식별자를 사용한 이름으로 저장하고, 이미지 경로와 강좌 정보를 데이터베이스에 기록합니다. 저장 후 생성&#183;수정 알림을 큐에 전송합니다. 강좌 삭제 시 연관 이미지 파일도 삭제하려고 시도하며, 파일 삭제 실패는 강좌 삭제를 막지 않습니다.</p>
+<h3 id="workflow-3">Workflow 3: 강사 강좌 배정 관리</h3>
+<p>직원이 강사 생성 또는 편집 화면에서 담당 강좌를 선택합니다. 생성 시 선택된 강좌 ID로 CourseAssignment 관계를 구성합니다. 편집 시 선택 결과를 기존 배정과 비교하여 새 관계를 추가하고 선택 해제된 관계를 제거한 뒤 변경 내용을 저장하고 강사 변경 알림을 보냅니다. 편집 요청의 강사 정보 갱신이 성공하지 않으면 변경을 저장하지 않고 오류를 표시합니다. 강사 삭제 시 해당 강사가 관리자인 학과가 있으면 관리자 참조를 해제한 뒤 삭제를 저장합니다.</p>
+<h3 id="workflow-4">Workflow 4: 학과 정보의 동시 편집</h3>
+<p>직원이 학과 정보를 편집하면 시스템은 모델 검증 후 저장을 시도합니다. 다른 사용자가 먼저 같은 학과를 수정한 경우 동시성 충돌을 감지하고, 삭제된 경우 또는 최신 값이 있는 경우를 구분해 안내합니다. 사용자가 최신 값을 확인한 뒤 다시 저장할 수 있도록 현재 값을 화면에 표시합니다. 정상 저장 후 학과 변경 알림을 큐에 전송합니다.</p>
+<h2 id="cross-service-data-flows">Cross-Service Data Flows</h2>
+<p>별도로 배포된 서비스 간의 데이터 집계 흐름은 없습니다. 웹 애플리케이션은 데이터베이스 쿼리에서 관계를 통해 정보를 조합합니다. 예를 들어 학생 상세 조회는 Student와 Enrollment 및 각 Course를 연결하고, 강사 목록은 Instructor와 OfficeAssignment, CourseAssignment, Course 및 Department 정보를 결합할 수 있습니다. 학과 목록은 관리자 Instructor 정보를 포함합니다.</p>
+<p>엔터티 생성&#183;수정&#183;삭제 후 알림 기능이 메시지 큐에 Notification을 전송하고, 알림 컨트롤러가 최대 10건까지 읽어 대시보드 응답으로 반환합니다. 알림 큐가 실패해도 원래 데이터 변경은 유지됩니다. 읽음 처리 메서드는 현재 상태를 저장하지 않으며, 읽음 상태를 반영하는 지속성 동작은 구현되어 있지 않습니다. 서비스 장애에 대한 circuit breaker나 대체 데이터 응답은 확인되지 않았습니다.</p>
+<h2 id="business-workflow-sequence">Business Workflow Sequence</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant Staff as "학교 직원"
+    participant Web as "학생 관리 화면"
+    participant Controller as "학생 관리 기능"
+    participant Rules as "학생 등록 규칙"
+    participant DB as "학교 데이터베이스"
+    participant Queue as "알림 큐"
+
+    Staff->>Web: 학생 정보 제출
+    Web->>Controller: POST /Students/Create
+    Controller->>Rules: 이름과 등록일 검증
+    alt 입력이 유효하지 않음
+        Rules-->>Controller: 검증 오류
+        Controller-->>Web: 오류와 입력값 반환
+        Web-->>Staff: 수정 요청 표시
+    else 입력이 유효함
+        Rules-->>Controller: 등록 허용
+        Controller->>DB: 학생 저장
+        DB-->>Controller: 저장된 학생과 식별자
+        Controller->>Queue: 학생 생성 알림 전송
+        alt 알림 전송 성공
+            Queue-->>Controller: 메시지 수락
+        else 알림 전송 실패
+            Queue-->>Controller: 전송 실패 기록
+            Note over Controller,Queue: 알림 실패는 학생 등록을 취소하지 않음
+        end
+        Controller-->>Web: 학생 목록으로 이동
+        Web-->>Staff: 등록 완료 표시
+    end
+</div>
+<h2 id="business-rules-decision-logic">Business Rules &amp; Decision Logic</h2>
+<ul>
+<li><strong>Person 이름 검증:</strong> 성과 이름은 필수이며 각각 최대 50자입니다.</li>
+<li><strong>Student 등록일 검증:</strong> 등록일은 필수이고 1753-01-01부터 9999-12-31까지여야 하며 기본값은 오늘입니다. 생성&#183;수정 흐름에서 기본값/최솟값과 허용 범위를 확인합니다.</li>
+<li><strong>Instructor 채용일 검증:</strong> 채용일은 필수이며 1753-01-01부터 9999-12-31까지여야 합니다.</li>
+<li><strong>Course 검증:</strong> 제목은 3~50자, 학점은 0~5 범위입니다. 코드에서 제목 필수 규칙은 선언되어 있지 않습니다.</li>
+<li><strong>강좌 이미지 검증:</strong> 허용 확장자는 jpg, jpeg, png, gif, bmp이며 크기는 5MB 이하여야 합니다.</li>
+<li><strong>Department 검증 및 동시성:</strong> 학과명은 3~50자 범위로 제한되며 예산은 통화 값입니다. 편집 시 RowVersion 기반 동시성 충돌을 표시하고 최신 데이터 확인을 유도합니다.</li>
+<li><strong>Enrollment 및 배정:</strong> 성적은 선택 사항이며 입력 시 A, B, C, D, F 중 하나입니다. 강사-강좌 관계는 선택 항목에 따라 추가 또는 제거됩니다. 강사 삭제 시 해당 강사가 관리자인 학과의 관리자 참조를 해제합니다.</li>
+<li><strong>상태 변경 및 계산:</strong> 학생&#183;강사&#183;학과&#183;강좌 변경에 대해 생성, 수정, 삭제 알림을 생성합니다. 등록일별 학생 수는 집계 화면에서 계산됩니다. 수강 상태 전이, 정원 제한, 수강 신청 가능 기간은 코드에서 확인되지 않았습니다.</li>
+<li><strong>저장 및 오류 처리:</strong> 각 업무 변경은 데이터베이스 <code>SaveChanges</code> 호출로 저장된 후 알림 큐 전송을 시도합니다. 데이터베이스 변경과 큐 전송을 묶는 분산 트랜잭션이나 outbox 패턴은 확인되지 않았습니다. 학생 저장 오류는 오류 로그와 화면 메시지로 처리하고, 부서 편집 충돌은 최신 값과 함께 표시합니다.</li>
+<li><strong>알림 정책:</strong> 알림 생성 주체는 기본적으로 <code>System</code>이며, 알림 전송 실패는 주 업무 변경을 실패로 만들지 않습니다. 큐 소비는 한 번에 최대 10건이며, 읽음 처리의 저장 동작은 구현되어 있지 않습니다.</li>
+<li><strong>접근 제어:</strong> 전역 인증 필터는 설정에서 비활성화되어 있습니다. 컨트롤러 주석의 역할별 접근 의도는 실제 권한 규칙으로 적용되지 않습니다.</li>
+</ul>
+</div>
+</div>
+<div id="tab-deps" class="tab-panel">
+  <div class="fact-content"><h1 id="dependency-map">Dependency Map</h1>
+<p>ContosoUniversity targets .NET Framework 4.8 and declares 45 NuGet packages in <code>packages.config</code>. The inventory includes application packages and supporting packages recorded by NuGet; <code>packages.config</code> does not identify dependency scope.</p>
+<h2 id="dependencies">Dependencies</h2>
+<div class="mermaid">
+flowchart LR
+    App["ContosoUniversity"]
+
+    subgraph Web["Web Frameworks"]
+        MVC["ASP.NET MVC 5.2.9"]
+        Razor["ASP.NET Razor 3.2.9"]
+        WebPages["ASP.NET WebPages 3.2.9"]
+        Optimization["ASP.NET Web Optimization 1.1.3"]
+        WebInfra["Microsoft Web Infrastructure 2.0.1"]
+        CodeDom["CodeDom Providers 2.0.1"]
+        Bootstrap["Bootstrap 5.3.3"]
+        JQuery["jQuery 3.7.1"]
+        JQueryValidation["jQuery Validation 1.21.0"]
+        Unobtrusive["jQuery Unobtrusive Validation 4.0.0"]
+        Modernizr["Modernizr 2.6.2"]
+        Antlr["Antlr 3.4.1.9004"]
+        WebGrease["WebGrease 1.5.2"]
+    end
+    subgraph Database["Database and ORM"]
+        EFCore["Entity Framework Core 3.1.32"]
+        EFAbstractions["EF Core Abstractions 3.1.32"]
+        EFAnalyzers["EF Core Analyzers 3.1.32"]
+        EFRelational["EF Core Relational 3.1.32"]
+        EFSqlServer["EF Core SQL Server 3.1.32"]
+        EFTools["EF Core Tools 3.1.32"]
+        SqlClient["Microsoft Data SqlClient 2.1.4"]
+        SNI["SqlClient SNI Runtime 2.1.1"]
+    end
+    subgraph Caching["Caching"]
+        CacheAbstractions["Caching Abstractions 3.1.32"]
+        CacheMemory["Caching Memory 3.1.32"]
+    end
+    subgraph Logging["Logging"]
+        LoggingCore["Extensions Logging 3.1.32"]
+        LoggingAbstractions["Extensions Logging Abstractions 3.1.32"]
+    end
+    subgraph Security["Security"]
+        Identity["Microsoft Identity Client 4.21.1"]
+    end
+    subgraph Observability["Observability"]
+        Diagnostics["DiagnosticSource 4.7.1"]
+    end
+    subgraph Utilities["Utilities"]
+        UtilitySet["11 utility and compatibility packages; inventory below"]
+        ExtensionsSet["7 Microsoft Extensions packages; inventory below"]
+    end
+
+    App -->|"web"| Web
+    App -->|"persistence"| Database
+    App -->|"caching"| Caching
+    App -->|"logging"| Logging
+    App -->|"authentication"| Security
+    App -->|"diagnostics"| Observability
+    App -->|"support"| Utilities
+</div>
+<h3 id="dependency-summary">Dependency Summary</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Category</th><th>Count</th><th>Key Libraries</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Web Frameworks</td><td>13</td><td>ASP.NET MVC 5.2.9, Razor 3.2.9, WebPages 3.2.9, Web Optimization 1.1.3</td><td>Legacy ASP.NET MVC stack with separate front-end packages and build tooling.</td></tr>
+<tr><td>Database and ORM</td><td>8</td><td>EF Core 3.1.32, EF Core SQL Server 3.1.32, Microsoft.Data.SqlClient 2.1.4</td><td>Includes EF Core components, tooling, SQL Server provider, and native SNI runtime.</td></tr>
+<tr><td>Caching</td><td>2</td><td>Microsoft.Extensions.Caching.Memory 3.1.32</td><td>In-process memory caching and abstractions.</td></tr>
+<tr><td>Logging</td><td>2</td><td>Microsoft.Extensions.Logging 3.1.32</td><td>Microsoft.Extensions logging abstractions and implementation.</td></tr>
+<tr><td>Security</td><td>1</td><td>Microsoft.Identity.Client 4.21.1</td><td>Microsoft identity client library.</td></tr>
+<tr><td>Observability</td><td>1</td><td>System.Diagnostics.DiagnosticSource 4.7.1</td><td>Diagnostics instrumentation API.</td></tr>
+<tr><td>Utilities</td><td>18</td><td>Newtonsoft.Json 13.0.3, NETStandard.Library 2.0.3, Microsoft.Extensions.Configuration 3.1.32</td><td>Includes compatibility/runtime packages and support libraries. Aggregate nodes are expanded below to keep the diagram readable.</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>45</strong></td><td></td><td></td></tr>
+</tbody></table></div>
+<p>Utility package inventory: Microsoft.Bcl.AsyncInterfaces 1.1.1, Microsoft.Bcl.HashCode 1.1.1, NETStandard.Library 2.0.3, Newtonsoft.Json 13.0.3, System.Buffers 4.5.1, System.Collections.Immutable 1.7.1, System.ComponentModel.Annotations 4.7.0, System.Memory 4.5.4, System.Numerics.Vectors 4.5.0, System.Runtime.CompilerServices.Unsafe 4.5.3, System.Threading.Tasks.Extensions 4.5.4, Microsoft.Extensions.Configuration 3.1.32, Microsoft.Extensions.Configuration.Abstractions 3.1.32, Microsoft.Extensions.Configuration.Binder 3.1.32, Microsoft.Extensions.DependencyInjection 3.1.32, Microsoft.Extensions.DependencyInjection.Abstractions 3.1.32, Microsoft.Extensions.Options 3.1.32, and Microsoft.Extensions.Primitives 3.1.32.</p>
+<h3 id="version-compatibility-risks">Version &amp; Compatibility Risks</h3>
+<p>The project targets .NET Framework 4.8, while its Entity Framework Core and Microsoft.Extensions packages are from the 3.1 line, which is out of support. EF Core 3.1 also introduces a significant modernization gap to currently supported EF Core releases. The <code>packages.config</code> target framework metadata says <code>net482</code>, which differs from the project target <code>v4.8</code>; confirm this mismatch before changing the target framework or restoring packages.</p>
+<h3 id="notable-observations">Notable Observations</h3>
+<ul>
+<li>The package inventory mixes legacy ASP.NET MVC with ASP.NET Core-era EF Core and Microsoft.Extensions packages, increasing framework compatibility and upgrade-planning complexity.</li>
+<li>EF Core Tools is included alongside runtime EF Core packages; it is tooling rather than an application runtime library.</li>
+<li>The project contains both Microsoft.Extensions logging and caching packages, but no separate third-party logging provider is declared.</li>
+</ul>
+<h2 id="test-dependencies">Test Dependencies</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Framework</th><th>Version</th><th>Notes</th></tr></thead><tbody>
+<tr><td>None detected</td><td>—</td><td>No test-scoped packages are identified in the project dependency files.</td></tr>
+</tbody></table></div>
+<p>Total test-scope dependencies: 0</p>
+<p>No test dependencies were detected in the build and package management files examined.</p>
+</div>
+</div>
+<div id="tab-data" class="tab-panel">
+  <div class="fact-content"><h1 id="data-architecture-persistence-layer">Data Architecture &amp; Persistence Layer</h1>
+<p>The application has one EF Core data context with seven database tables and a <code>Person</code> inheritance hierarchy stored using table-per-hierarchy (TPH). SQL Server LocalDB is the configured database; notifications are also sent through MSMQ.</p>
+<h2 id="database-configuration">Database Configuration</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service/Module</th><th>DB Type</th><th>Profile</th><th>Driver</th><th>Connection</th><th>Migration Tool</th></tr></thead><tbody>
+<tr><td>ContosoUniversity (Data)</td><td>SQL Server LocalDB</td><td>Default; no other database profiles found</td><td>Microsoft.EntityFrameworkCore.SqlServer 3.1.32; Microsoft.Data.SqlClient 2.1.4</td><td><code>(LocalDb)\MSSQLLocalDB</code>, database <code>ContosoUniversityNoAuthEFCore</code>; integrated security and Multiple Active Result Sets; no explicit pool settings</td><td>None detected. <code>EnsureCreated</code> creates the schema; no EF migrations or versioned schema scripts found.</td></tr>
+</tbody></table></div>
+<p><code>DbInitializer</code> seeds students, instructors, departments, courses, office assignments, course assignments, and enrollments at application startup. SQL Server and EF Core provide their default connection pooling behavior; no custom pool configuration was found. The notification queue is a separate MSMQ transport, not a database profile. See <code>configuration-inventory.md</code> for the full configuration property inventory.</p>
+<h2 id="data-ownership-per-service">Data Ownership per Service</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Tables Owned</th><th>ORM Framework</th><th>Caching</th><th>Notes</th></tr></thead><tbody>
+<tr><td>ContosoUniversity (single application)</td><td><code>Person</code> (TPH: Student and Instructor), <code>Course</code>, <code>Department</code>, <code>Enrollment</code>, <code>CourseAssignment</code>, <code>OfficeAssignment</code>, <code>Notification</code></td><td>Entity Framework Core 3.1.32</td><td>None detected</td><td>All entities are exposed from one <code>SchoolContext</code>. <code>Notification</code> is mapped but notification handling sends messages through MSMQ and does not persist them through this DbSet.</td></tr>
+</tbody></table></div>
+<h2 id="entity-model">Entity Model</h2>
+<p>The EF Core model contains seven database tables; <code>Student</code> and <code>Instructor</code> share the <code>Person</code> table via a discriminator. <code>Person.FullName</code> is a computed CLR property and is not stored. <code>CourseAssignment</code> uses the composite key <code>(CourseID, InstructorID)</code>; <code>OfficeAssignment.InstructorID</code> is both its primary key and its foreign key to <code>Person.ID</code>.</p>
+<div class="mermaid">
+erDiagram
+    %% All entities are owned by the ContosoUniversity application.
+    %% Student and Instructor are TPH subtypes in Person, not separate tables.
+    Person ||--o{ Enrollment : "enrolls"
+    Course ||--o{ Enrollment : "has"
+    Department ||--o{ Course : "offers"
+    Person o|--o{ Department : "administers"
+    Person ||--o| OfficeAssignment : "has office"
+    Person ||--o{ CourseAssignment : "teaches"
+    Course ||--o{ CourseAssignment : "assigned to"
+    Person {
+        int ID PK
+        string LastName "required max length 50"
+        string FirstName "required max length 50"
+        string Discriminator
+        datetime2 EnrollmentDate "Student subtype required field"
+        datetime2 HireDate "Instructor subtype required field"
+    }
+    Course {
+        int CourseID PK
+        string Title "length 3 to 50"
+        int Credits "range 0 to 5"
+        int DepartmentID FK
+        string TeachingMaterialImagePath "max length 255"
+    }
+    Department {
+        int DepartmentID PK
+        string Name "length 3 to 50"
+        decimal Budget
+        datetime StartDate
+        int InstructorID FK "nullable administrator"
+        bytes RowVersion
+    }
+    Enrollment {
+        int EnrollmentID PK
+        int CourseID FK
+        int StudentID FK
+        int Grade "nullable enum"
+    }
+    CourseAssignment {
+        int CourseID PK "also FK to Course"
+        int InstructorID PK "also FK to Person"
+    }
+    OfficeAssignment {
+        int InstructorID PK "also FK to Person"
+        string Location
+    }
+    Notification {
+        int Id PK
+        string EntityType "required max length 100"
+        string EntityId "required max length 50"
+        string Operation "required max length 20"
+        string Message "required max length 256"
+        datetime2 CreatedAt "required"
+        string CreatedBy "max length 100"
+        boolean IsRead
+        datetime2 ReadAt
+    }
+</div>
+<p><code>Person</code> is the persisted base entity; <code>EnrollmentDate</code> applies to <code>Student</code>, while <code>HireDate</code> applies to <code>Instructor</code>. <code>Enrollment.Grade</code> is nullable. Relationships are represented by EF Core navigation properties and conventions, with <code>CourseAssignment</code> and <code>OfficeAssignment</code> mappings configured explicitly in <code>Data/SchoolContext.cs</code>. Navigation properties are bidirectional for these relationships. There is no explicit transaction scope; EF Core wraps each <code>SaveChanges</code> call in a transaction when supported by the provider. The initializer performs multiple <code>SaveChanges</code> calls, so seeding is not one atomic transaction.</p>
+<p>Entity source files: <code>Models/Person.cs</code>, <code>Models/Student.cs</code>, <code>Models/Instructor.cs</code>, <code>Models/Course.cs</code>, <code>Models/Department.cs</code>, <code>Models/Enrollment.cs</code>, <code>Models/CourseAssignment.cs</code>, <code>Models/OfficeAssignment.cs</code>, and <code>Models/Notification.cs</code>. Context and relationship configuration: <code>Data/SchoolContext.cs</code>.</p>
+<h2 id="key-repository-methods">Key Repository Methods</h2>
+<p>No repository interfaces or repository classes were found. Controllers query the EF Core <code>DbSet</code> properties directly through <code>SchoolContext</code>; the following are notable data-access patterns rather than custom repository methods.</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Repository</th><th>Notable Methods</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>ContosoUniversity</td><td><code>SchoolContext</code> (<code>Data/SchoolContext.cs</code>); direct use from <code>StudentsController</code></td><td>LINQ <code>Where</code>, <code>OrderBy</code>/<code>OrderByDescending</code>, and <code>PaginatedList&lt;Student&gt;.Create</code> (<code>Controllers/StudentsController.cs</code>)</td><td>Filter students by name, sort by name or enrollment date, and page results.</td></tr>
+<tr><td>ContosoUniversity</td><td><code>SchoolContext</code>; direct use from <code>InstructorsController</code></td><td><code>Include</code>/<code>ThenInclude</code> over <code>OfficeAssignment</code>, <code>CourseAssignments</code>, <code>Course</code>, and <code>Department</code> (<code>Controllers/InstructorsController.cs</code>)</td><td>Load instructor-related records for course assignment and detail views.</td></tr>
+<tr><td>ContosoUniversity</td><td><code>SchoolContext</code>; direct use from <code>CoursesController</code> and <code>DepartmentsController</code></td><td><code>Include</code> for related department or administrator (<code>Controllers/CoursesController.cs</code>, <code>Controllers/DepartmentsController.cs</code>)</td><td>Load related department and administrator data.</td></tr>
+<tr><td>ContosoUniversity</td><td><code>SchoolContext</code>; direct use from controllers</td><td><code>Find</code>, <code>Single</code>, <code>SingleOrDefault</code>, and <code>SaveChanges</code></td><td>Retrieve records by key or relationship predicate and persist tracked changes. No custom bulk/batch finder or raw SQL query was found.</td></tr>
+</tbody></table></div>
+<h2 id="caching-strategy">Caching Strategy</h2>
+<p>No application caching provider, cache API usage, cache annotations, TTL, or eviction policy was found in the data-access code. The EF Core memory-caching package is present as a dependency, but no configured application-level data cache was detected.</p>
+<h2 id="data-ownership-boundaries">Data Ownership Boundaries</h2>
+<p>All relational entities are owned by one application and stored through a single <code>SchoolContext</code> against the configured SQL Server LocalDB database. No separate service databases or module-specific schemas were found. Controllers access the same context directly; there are no cross-service API reads, database-sharing patterns between independent services, or CQRS read/write stores.</p>
+<p>Notification events are sent through MSMQ by <code>NotificationService</code>; they are not persisted by that service to the <code>Notification</code> DbSet. <code>Notification</code> is included in the EF model, but no database write or read for it was found. There is no data aggregation across independent services.</p>
+<h3 id="data-classification-sensitivity">Data Classification &amp; Sensitivity</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Entity</th><th>Sensitive Fields</th><th>Classification (PII/PHI/PCI/None)</th><th>Controls in Place</th></tr></thead><tbody>
+<tr><td>Person (Student subtype)</td><td><code>FirstName</code>, <code>LastName</code>, <code>EnrollmentDate</code></td><td>PII; education record</td><td>SQL connection uses integrated security. No encryption-at-rest configuration, masking, or field-level access controls were found in the inspected data model/configuration.</td></tr>
+<tr><td>Person (Instructor subtype)</td><td><code>FirstName</code>, <code>LastName</code>, <code>HireDate</code></td><td>PII</td><td>SQL connection uses integrated security. No encryption-at-rest configuration, masking, or field-level access controls were found in the inspected data model/configuration.</td></tr>
+<tr><td>Enrollment</td><td><code>StudentID</code>, <code>CourseID</code>, <code>Grade</code></td><td>PII-linked education record</td><td>No encryption-at-rest configuration, masking, or field-level access controls were found in the inspected data model/configuration.</td></tr>
+<tr><td>Notification</td><td><code>CreatedBy</code>, <code>Message</code>, <code>EntityId</code></td><td>May contain PII, depending on notification content</td><td>Sent through MSMQ; no field-level protection or masking was found. Database persistence is not implemented in the inspected notification flow.</td></tr>
+</tbody></table></div>
+<p>No PHI or PCI fields were detected in the entity model.</p>
+</div>
+</div>
+<p class="footer">Your feedback is invaluable &mdash; <a href="https://aka.ms/ghcp-appmod/feedback">Share feedback</a></p>
+<script>
+function toggleRow(rowId, triggerRow) {
+  var detail = document.getElementById(rowId);
+  var btn = document.getElementById('btn-' + rowId);
+  if (!detail) return;
+  var visible = detail.style.display !== 'none';
+  detail.style.display = visible ? 'none' : 'table-row';
+  if (btn) btn.classList.toggle('open', !visible);
+}
+(function() {
+  var nav = document.querySelector('.tab-nav');
+  if (!nav) return;
+  nav.addEventListener('click', function(e) {
+    var btn = e.target.closest('.tab-btn[data-tab]');
+    if (!btn) return;
+    var targetId = btn.getAttribute('data-tab');
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    btn.classList.add('active');
+    var panel = document.getElementById(targetId);
+    if (panel) {
+      panel.classList.add('active');
+      // Render any mermaid diagrams in this panel that haven't been processed yet
+      if (window.__mermaidReady) { window.__renderMermaidIn(panel); }
+    }
+  });
+})();
+
+// ── Diagram lightbox ────────────────────────────────────────
+(function() {
+  var lightbox = document.getElementById('diagram-lightbox');
+  var inner = document.getElementById('diagram-lightbox-inner');
+  var closeBtn = document.getElementById('diagram-lightbox-close');
+  if (!lightbox || !inner || !closeBtn) return;
+
+  var scale = 1;
+  var translateX = 0;
+  var translateY = 0;
+  var isDragging = false;
+  var dragStartX = 0;
+  var dragStartY = 0;
+
+  function applyTransform() {
+    var svg = inner.querySelector('svg');
+    if (svg) {
+      svg.style.transform = 'translate(' + translateX + 'px, ' + translateY + 'px) scale(' + scale + ')';
+      svg.style.transformOrigin = 'center center';
+      svg.style.transition = 'none';
+    }
+  }
+
+  function resetTransform() {
+    scale = 1; translateX = 0; translateY = 0;
+    applyTransform();
+  }
+
+  function openLightbox(svgEl) {
+    inner.innerHTML = svgEl.outerHTML;
+    var injected = inner.querySelector('svg');
+    if (injected) {
+      injected.removeAttribute('width');
+      injected.removeAttribute('height');
+      injected.style.cursor = 'grab';
+    }
+    resetTransform();
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove('open');
+    inner.innerHTML = '';
+    document.body.style.overflow = '';
+    resetTransform();
+  }
+
+  inner.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    var delta = e.deltaY > 0 ? 0.9 : 1.1;
+    scale = Math.min(Math.max(scale * delta, 0.3), 8);
+    applyTransform();
+  }, { passive: false });
+
+  inner.addEventListener('mousedown', function(e) {
+    if (e.button !== 0) return;
+    isDragging = true;
+    dragStartX = e.clientX - translateX;
+    dragStartY = e.clientY - translateY;
+    var svg = inner.querySelector('svg');
+    if (svg) { svg.style.cursor = 'grabbing'; }
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    if (!isDragging) return;
+    translateX = e.clientX - dragStartX;
+    translateY = e.clientY - dragStartY;
+    applyTransform();
+  });
+
+  document.addEventListener('mouseup', function() {
+    if (!isDragging) return;
+    isDragging = false;
+    var svg = inner.querySelector('svg');
+    if (svg) { svg.style.cursor = 'grab'; }
+  });
+
+  inner.addEventListener('dblclick', function() { resetTransform(); });
+
+  document.addEventListener('click', function(e) {
+    var card = e.target.closest('.mermaid');
+    if (!card) return;
+    if (e.target.closest('.diagram-lightbox-close')) return;
+    var svg = card.querySelector('svg');
+    if (svg) { openLightbox(svg); }
+  });
+
+  closeBtn.addEventListener('click', closeLightbox);
+
+  lightbox.addEventListener('click', function(e) {
+    if (e.target === lightbox) { closeLightbox(); }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { closeLightbox(); }
+  });
+})();
+
+var _currentTarget = '';
+
+function toggleMultiSelect(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  // Close others
+  document.querySelectorAll('.multi-select.open').forEach(function(ms) { if (ms.id !== id) ms.classList.remove('open'); });
+  el.classList.toggle('open');
+}
+
+// Close dropdowns on outside click
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.multi-select')) {
+    document.querySelectorAll('.multi-select.open').forEach(function(ms) { ms.classList.remove('open'); });
+  }
+});
+
+function getMultiSelectValues(msId) {
+  var el = document.getElementById(msId);
+  if (!el) return [];
+  var checked = el.querySelectorAll('input[type=checkbox]:checked');
+  var vals = [];
+  for (var i = 0; i < checked.length; i++) vals.push(checked[i].value);
+  return vals;
+}
+
+function onMultiSelectChange(msId, label) {
+  var el = document.getElementById(msId);
+  if (!el) return;
+  var vals = getMultiSelectValues(msId);
+  var total = el.querySelectorAll('input[type=checkbox]').length;
+  var btn = el.querySelector('.multi-select-btn');
+  if (btn) {
+    btn.textContent = vals.length > 0 && vals.length < total ? label + ' (' + vals.length + ')' : label;
+  }
+  applyFilters();
+}
+
+function applyFilters() {
+  var selectedDomains = getMultiSelectValues('domain-ms');
+  var selectedCrits = getMultiSelectValues('criticality-ms');
+
+  // Domain filter: show/hide entire sections (empty = show all)
+  var sections = document.querySelectorAll('.issue-section');
+  for (var i = 0; i < sections.length; i++) {
+    var domain = sections[i].getAttribute('data-domain');
+    sections[i].style.display = (selectedDomains.length === 0 || selectedDomains.indexOf(domain) >= 0) ? '' : 'none';
+  }
+
+  // Row-level filtering: respect target + criticality
+  var rows = document.querySelectorAll('.issue-row');
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var section = row.closest('.issue-section');
+    if (section && section.style.display === 'none') {
+      row.style.display = 'none';
+      var next = row.nextElementSibling;
+      if (next && next.classList.contains('detail-row')) next.style.display = 'none';
+      continue;
+    }
+
+    // Check target filter
+    var show = true;
+    if (_currentTarget && row.hasAttribute('data-targets')) {
+      var targetsStr = row.getAttribute('data-targets');
+      if (targetsStr && targetsStr !== '{}') {
+        try {
+          var targets = JSON.parse(targetsStr);
+          if (Object.keys(targets).length > 0 && !targets[_currentTarget]) {
+            show = false;
+          }
+        } catch(e) {}
+      }
+    }
+
+    // Check criticality filter
+    if (show && selectedCrits.length > 0) {
+      var crit = row.getAttribute('data-criticality');
+      if (selectedCrits.indexOf(crit) < 0) show = false;
+    }
+
+    row.style.display = show ? '' : 'none';
+    var nextRow = row.nextElementSibling;
+    if (nextRow && nextRow.classList.contains('detail-row')) {
+      if (!show) nextRow.style.display = 'none';
+    }
+  }
+}
+
+function clearAllFilters() {
+  document.querySelectorAll('.multi-select input[type=checkbox]').forEach(function(cb) { cb.checked = false; });
+  var domainBtn = document.querySelector('#domain-ms .multi-select-btn');
+  if (domainBtn) domainBtn.textContent = 'Domain';
+  var critBtn = document.querySelector('#criticality-ms .multi-select-btn');
+  if (critBtn) critBtn.textContent = 'Criticality';
+  applyFilters();
+}
+
+function onTargetChange(targetId) {
+  _currentTarget = targetId;
+  var rows = document.querySelectorAll('.issue-row[data-targets]');
+  var totalEffort = 0;
+  var domainCrits = {}; // domain -> {mandatory:0, potential:0, optional:0}
+
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var targets = JSON.parse(row.getAttribute('data-targets'));
+    var section = row.closest('.issue-section');
+    var domain = section ? section.getAttribute('data-domain') : '';
+
+    if (!targets || Object.keys(targets).length === 0) {
+      // No target data (e.g. security) — always show
+      var sp = parseFloat(row.querySelector('.sp-cell').textContent) || 0;
+      totalEffort += sp;
+      if (!domainCrits[domain]) domainCrits[domain] = {mandatory:0,potential:0,optional:0};
+      var crit = row.getAttribute('data-criticality') || 'optional';
+      domainCrits[domain][crit] = (domainCrits[domain][crit] || 0) + 1;
+      continue;
+    }
+
+    var override = targets[targetId];
+    if (!override) {
+      // Issue doesn't apply to this target
+      continue;
+    }
+
+    // Apply severity override
+    var newSeverity = (override.severity || row.getAttribute('data-default-severity') || '').toLowerCase();
+    row.setAttribute('data-criticality', newSeverity);
+    var critCell = row.querySelector('.crit-cell');
+    if (critCell) {
+      var critText = newSeverity === 'mandatory' ? 'Mandatory' : newSeverity === 'potential' ? 'Potential' : 'Optional';
+      var cssClass = newSeverity === 'mandatory' ? 'crit-square-mandatory' : newSeverity === 'potential' ? 'crit-square-potential' : 'crit-square-optional';
+      critCell.innerHTML = '<span class="crit-label"><span class="crit-square ' + cssClass + '"></span>' + critText + '</span>';
+    }
+
+    // Apply effort override
+    var newEffort = override.effort !== undefined ? override.effort : parseFloat(row.getAttribute('data-default-effort')) || 0;
+    var spCell = row.querySelector('.sp-cell');
+    if (spCell) spCell.textContent = newEffort;
+    totalEffort += newEffort;
+
+    if (!domainCrits[domain]) domainCrits[domain] = {mandatory:0,potential:0,optional:0};
+    domainCrits[domain][newSeverity] = (domainCrits[domain][newSeverity] || 0) + 1;
+  }
+
+  // Also add security findings effort (they don't have per-target data)
+  var secSection = document.querySelector('.issue-section[data-domain="security"]');
+  if (secSection) {
+    var secRows = secSection.querySelectorAll('.issue-row');
+    for (var j = 0; j < secRows.length; j++) {
+      if (!secRows[j].hasAttribute('data-targets') || secRows[j].getAttribute('data-targets') === '') {
+        var sp = parseFloat(secRows[j].querySelector('.sp-cell').textContent) || 0;
+        totalEffort += sp;
+        if (!domainCrits['security']) domainCrits['security'] = {mandatory:0,potential:0,optional:0};
+        var sc = secRows[j].getAttribute('data-criticality') || 'optional';
+        domainCrits['security'][sc] = (domainCrits['security'][sc] || 0) + 1;
+      }
+    }
+  }
+
+  // Update effort display
+  var label = totalEffort < 20 ? 'S' : totalEffort < 50 ? 'M' : totalEffort < 100 ? 'L' : 'XL';
+  var effortEl = document.getElementById('effort-display');
+  if (effortEl) effortEl.textContent = label + ' (total story points: ' + totalEffort + ')';
+
+  // Update donut charts
+  updateDonuts(domainCrits);
+
+  // Re-apply domain/criticality filters
+  applyFilters();
+}
+
+function updateDonuts(domainCrits) {
+  var container = document.getElementById('donut-container');
+  if (!container) return;
+  container.innerHTML = '';
+  var domainNames = {'cloud-readiness':'Cloud Readiness','java-upgrade':'Java Upgrade','dotnet-upgrade':'DotNET Upgrade','security':'Security'};
+  var domainOrder = ['cloud-readiness','java-upgrade','dotnet-upgrade','security'];
+  for (var d = 0; d < domainOrder.length; d++) {
+    var key = domainOrder[d];
+    var c = domainCrits[key];
+    if (!c || (c.mandatory + c.potential + c.optional) === 0) continue;
+    var total = c.mandatory + c.potential + c.optional;
+    var div = document.createElement('div');
+    div.className = 'domain-summary-item';
+    div.innerHTML = buildDonutSvg(c.mandatory, c.potential, c.optional) +
+      '<h3>' + domainNames[key] + '</h3>' +
+      '<div class="count">' + total + ' issue' + (total !== 1 ? 's' : '') + '</div>';
+    container.appendChild(div);
+  }
+}
+
+function buildDonutSvg(m, p, o) {
+  var total = m + p + o;
+  if (total === 0) return '<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;"><circle cx="50" cy="50" r="35" fill="none" stroke="#d0d7de" stroke-width="15" opacity="0.5"/></svg>';
+  var r = 35, circ = 2 * Math.PI * r, offset = 0;
+  var svg = '<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">';
+  var segs = [{c:m,color:'var(--color-mandatory)'},{c:p,color:'var(--color-potential)'},{c:o,color:'var(--color-optional)'}];
+  for (var i = 0; i < segs.length; i++) {
+    if (segs[i].c === 0) continue;
+    var segLen = (segs[i].c / total) * circ;
+    var gap = total > segs[i].c ? 1.5 : 0;
+    var drawLen = Math.max(segLen - gap, 0.5);
+    svg += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + segs[i].color + '" stroke-width="15" stroke-dasharray="' + drawLen.toFixed(2) + ' ' + circ.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"/>';
+    offset += segLen;
+  }
+  svg += '</svg>';
+  return svg;
+}
+</script>
+<script>document.addEventListener('DOMContentLoaded', function() { onTargetChange('ACA'); });</script>
+</div></body></html>

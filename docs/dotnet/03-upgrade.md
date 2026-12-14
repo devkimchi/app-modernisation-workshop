@@ -1,87 +1,101 @@
-# .NET 3. Modernize CLI로 .NET 10 전환하기
+# 3. .NET 10으로 업그레이드하기
 
 [전체 목차](../../README.md) | [.NET 목차](README.md) | [이전: 평가와 계획](02-assess-and-plan.md) | [다음: Azure 서비스 이전](04-migrate-azure-services.md) | [문제 해결](08-troubleshooting.md)
 
-## 목표와 시작 조건
+## 목표
 
-Copilot app의 **Windows PowerShell 7 터미널**, 같은 **앱 루트**에서 진행합니다. 원본 IIS Express는 먼저 중지합니다. 실제 평가/계획 파일과 기준선 코드가 같은 사본에 있는지 확인합니다.
+검토한 계획에 따라 앱을 .NET 10으로 업그레이드하고 Azure 이전에 필요한 코드와 배포 산출물을 준비합니다.
 
-Modernize CLI는 작업별 커밋을 만들 수 있습니다. 각 실행 직전 `git status --short`를 확인하고 무관한 변경과 비밀이 없는 상태에서 기준 커밋을 기록합니다. 미커밋 작업은 먼저 별도로 보존합니다.
+## 실습 범위
 
-## 원본 기준 테스트
+이 실습에서는 승인한 Modernize 계획을 실행해 .NET Framework 앱을 .NET 10으로 업그레이드하고, Azure 서비스 이전 코드와 배포 산출물을 준비합니다.
 
-실습 2에서 검토한 `ws03-baseline`만 실행합니다. DB 초기화가 필요한 테스트는 실습 전용 대상과 영향을 별도로 승인합니다.
+| 단계 | 다루는 내용 | 이 단계에서 하지 않는 작업 |
+| --- | --- | --- |
+| 실습 3: .NET 10으로 업그레이드하기 (이 문서) | .NET 10 업그레이드, Azure 서비스 이전 코드와 배포 산출물 준비, 로컬 빌드 및 모의 테스트 | Azure 리소스 생성, 실제 Azure 연결, 앱 배포 |
+| [실습 4: Azure 서비스로 의존성 이전하기](04-migrate-azure-services.md) | 이전된 애플리케이션 코드와 동작 검토, 필요한 수정과 외부 서비스 없는 테스트 | Azure 리소스 생성 및 연결 |
+| [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md) | Dockerfile, `azure.yaml`, Bicep, DB 초기화 절차와 배포 설정 검토 | 프로비저닝, DB 초기화, 이미지 게시, 배포 |
+| [실습 6: azd로 ACA에 배포하기](06-deploy-aca.md) | 승인 후 Azure 리소스 프로비저닝, DB 초기화, 로컬 이미지 빌드, 배포와 실제 기능 확인 | 승인하지 않은 리소스나 데이터 변경 |
 
-```powershell
-git status --short
-$before = git rev-parse HEAD
-modernize plan execute "승인한 ws03-baseline과 .github/skills/dotnet-aca-workshop/SKILL.md를 따라 원본 v4.8의 기준 테스트만 보강하고 실행해 줘. Framework MSBuild와 기존 원본 실행 스크립트를 사용하고 테스트를 삭제하거나 건너뛰지 마. 업그레이드, Azure 변경과 배포는 하지 마." --source . --language dotnet --plan-name ws03-baseline --delegate local
-```
+## 실습 전 확인 사항
 
-아래 [실행 결과 검토](#실행-결과-검토)로 자동 커밋과 미커밋 변경을 함께 확인합니다. 원본 테스트, LocalDB/MSMQ의 실행 조건과 사람이 확인한 UI 결과가 구분되어야 다음 계획을 만듭니다.
+평가 보고서, 현대화 지침, `plan.md`, `tasks.json`을 커밋해 둡니다. [실습 2: 평가하고 계획 승인하기](02-assess-and-plan.md)에서 사용한 터미널을 계속 사용합니다.
 
-## 업그레이드 계획 생성과 검토
+## 승인한 계획 실행
 
-다음 요구사항을 앱 루트의 `ws03-upgrade-input.txt`에 UTF-8로 저장하고 실제 평가 보고서 경로를 첫 줄에 추가합니다.
-
-```text
-.github/skills/dotnet-aca-workshop/SKILL.md, 평가와 기준 테스트 결과를 읽고
-Contoso University를 .NET Framework v4.8/MVC 5에서 .NET 10/ASP.NET Core로
-업그레이드하는 계획만 작성해 줘. 지금은 실행하지 마.
-기존 Razor, 라우팅, 유효성 검사, CRUD/검색/페이지 이동, 큐/파일 기능을 유지해 줘.
-SDK 스타일 프로젝트, ASP.NET Core 시작/DI/미들웨어, 설정, 정적 파일,
-EF Core와 NuGet 변경을 포함하고 EF Core 3.1의 쿼리 번역/스키마 차이를 검토해 줘.
-global.json은 설치한 정식 .NET 10 SDK와 맞추고 net10.0을 사용해 줘.
-더 새 SDK가 있어도 .NET 11로 올리지 마.
-MSMQ가 Linux에서 바로 동작한다고 가정하지 마. 임시 Windows 어댑터가 필요하면
-범위, 미완료 기능과 다음 단계의 제거 조건을 명시하고 테스트를 지우지 마.
-복원/빌드/테스트와 Windows 로컬 기능 확인, 실제 프로젝트 경로,
-launch profile/URL, 중단/복구 기준을 포함해 줘.
-Azure 이전, 리소스 생성, DB 변경/데이터 이전과 컨테이너 배포는 포함하지 마.
-```
-
-```powershell
-$goal = Get-Content ./ws03-upgrade-input.txt -Raw -Encoding utf8
-modernize plan create $goal --source . --language dotnet --plan-name ws03-upgrade
-```
-
-생성된 `plan.md`와 `tasks.json`을 함께 읽고 버전, 파일 범위와 검증 기준을 승인합니다. 미승인 설치나 Azure 작업이 포함되면 수정한 뒤 다시 검토합니다.
-
-## 승인한 업그레이드 실행
+앱 루트에서 Git 상태를 확인하고 실행 직전의 커밋 ID를 저장한 뒤 Modernize CLI를 실행합니다. 계획의 첫 단계인 .NET Framework 4.8 기준 테스트부터 시작합니다.
 
 ```powershell
 git status --short
 $before = git rev-parse HEAD
-modernize plan execute "승인한 ws03-upgrade와 워크숍 스킬의 .NET 10 업그레이드만 실행해 줘. 기준 테스트를 생략하지 말고 임시 Windows 의존성을 보고해 줘. Azure 변경과 배포는 하지 마." --source . --language dotnet --plan-name ws03-upgrade --delegate local
+modernize
 ```
 
-명령이 실패하면 중단하고 오류와 미완료 작업을 기록합니다. 실제 생성된 솔루션과 프로젝트 경로로 아래 값을 바꿉니다. `.slnx`로 바뀌었다면 그 경로를 사용합니다. 각 명령 직후 `$LASTEXITCODE`를 확인하며 실패 시 다음 명령으로 진행하지 않습니다.
+> [!NOTE]
+>
+> Modernize는 작업별로 커밋을 만들 수 있습니다. `$before`에 실행 직전의 커밋 ID를 저장해 두면, 실행 중 추가된 커밋과 변경 사항을 결과 검토 단계에서 확인할 수 있습니다.
+
+화면에 표시되는 항목과 선택값은 다음과 같습니다. UI 표기는 설치된 버전에 따라 다를 수 있습니다.
+
+| 항목 | 선택값 |
+| --- | --- |
+| How would you like to modernize your app? | Execute |
+| Execute modernization plan | 선택 |
+| Select a plan | `modernization-plan` (dotnet) |
+| Execute the plan | 선택 |
+
+화면의 안내에 따라 계획을 선택하고 `Enter`를 눌러 실행합니다. 이후 에이전트가 질문하면 내용을 읽고 권장 옵션을 선택하거나 직접 답변합니다.
+
+> [!CAUTION]
+>
+> 실행이 중간에 멈추고 더 이상 진행되지 않을 수 있습니다. 이때는 Copilot app에서 원인을 확인하고 문제를 해결한 뒤 계속 진행합니다.
+
+## 업그레이드 결과 검증
+
+업그레이드 결과를 검증하려면 앱 루트에서 아래 명령을 실행합니다. 원본 앱 루트에는 솔루션과 프로젝트 파일이 함께 있으므로 빌드할 솔루션 파일을 지정합니다. `<솔루션-파일>`은 실제 파일 이름으로 바꿉니다(예: `ContosoUniversity.sln` 또는 `ContosoUniversity.slnx`).
 
 ```powershell
 dotnet --version
-dotnet restore "<실제-솔루션-경로>"
-dotnet build "<실제-솔루션-경로>" --no-restore
-dotnet test "<실제-솔루션-경로>" --no-build
-dotnet run --project "<실제-웹-프로젝트-경로>"
+dotnet build "<솔루션-파일>"
 ```
 
-테스트가 0개라면 성공 종료 코드도 회귀 확인이 아닙니다. 발견/실행한 테스트 수와 누락된 기능을 기록합니다. 별도 터미널의 앱 실행 URL에서 원본 학생/강좌/강사/학과/통계와 큐/파일 동작을 비교합니다.
+.NET SDK 버전이 10.x로 표시되고 빌드가 성공하는지 확인합니다. 실패하면 문제를 해결한 뒤 다음 단계로 진행합니다.
 
-## 실행 결과 검토
+아래 명령은 앱을 실행하지 않고, 외부 서비스를 모의 객체로 대체한 테스트로 동작을 검증합니다.
 
-각 실행 직전 기록한 기준 커밋으로 자동 커밋과 미커밋 변경을 함께 검토합니다.
+```powershell
+dotnet test "<솔루션-파일>"
+```
+
+> [!NOTE]
+>
+> 여기서는 앱을 실행하지 않고 빌드와 모의 테스트만 확인합니다. 실행된 테스트 수도 확인합니다. 테스트가 실패하거나 실행된 테스트가 없으면 Copilot app에서 원인을 확인하고 수정합니다.
+
+## 실행 결과 커밋하기
+
+앱 루트에서 `$before` 이후 생성된 커밋과 아직 커밋하지 않은 변경을 확인합니다. Modernize가 이미 커밋한 변경은 다시 스테이징할 필요가 없습니다. 커밋할 변경이 남아 있다면 `<검토한-파일-경로>`를 실제 경로로 바꿔 해당 파일만 추가합니다. 스테이징된 내용을 검토하고, 남은 변경이 없으면 이 단계를 건너뜁니다.
 
 ```powershell
 git status --short
 git log --oneline "$before..HEAD"
-git diff --stat "$before..HEAD"
-git diff "$before..HEAD"
-git diff
+git diff "$before"
+git add "<검토한-파일-경로>"
+git status --short
+git diff --cached --stat
 git diff --cached
 ```
 
-`git diff`가 비어 있어도 자동 커밋을 확인합니다. 앱 밖의 파일과 비밀, 무관한 변경을 점검하고 CLI가 커밋하지 않은 변경만 검토 후 별도로 커밋합니다.
+검토한 변경만 포함됐고 비밀정보나 불필요한 파일이 없을 때 커밋합니다.
 
-## 완료 기준과 문제 해결
+```powershell
+git commit -m "Modernize: upgrade .NET application"
+```
 
-.NET 10 빌드/실행과 기존 사용자 기능의 회귀 결과, 임시 Windows 의존성과 최종 제거 조건이 명확해야 합니다. 이 단계의 성공은 **Linux 지원 완료가 아닙니다**. 원본의 파괴적 초기화를 새 Azure DB에 가져가지 않습니다. 중단된 변환은 [문제 해결](08-troubleshooting.md)을 확인하고 미완료로 남깁니다.
+## 완료 및 다음 단계
+
+- [ ] 앱 루트에서 .NET 10 SDK를 사용하고 대상 프레임워크가 `net10.0`이며 빌드가 성공했습니다.
+- [ ] 모의 테스트가 통과했고 실행된 테스트 수를 확인했습니다.
+- [ ] Modernize가 만든 커밋과 아직 커밋하지 않은 변경을 검토하고, 필요한 변경만 커밋했습니다.
+- [ ] 이 단계에서 실제 Azure 리소스 연결이나 앱 실행을 검증하지 않았음을 확인했습니다.
+
+위 항목을 모두 마쳤다면 [4. Azure 서비스로 의존성 이전하기](04-migrate-azure-services.md)로 이동해 이전 코드와 동작을 검토합니다.

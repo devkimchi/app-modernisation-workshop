@@ -34,7 +34,7 @@ GitHub Copilot app과 Modernize CLI로 앱을 현대화한 뒤, Azure Developer 
 | 원본 앱 | Asset Manager, Java 8, Spring Boot 2.7.18 | Contoso University, .NET Framework 4.8, ASP.NET MVC 5 |
 | 업그레이드 목표 | Java 25, Spring Boot 4.1.2 | .NET 10, ASP.NET Core MVC |
 | 서비스 이전 | PostgreSQL, RabbitMQ, 파일(`dev`: 로컬, 그 외: AWS S3) → Azure PostgreSQL, Service Bus, Blob | LocalDB, MSMQ, 파일 → Azure SQL, Service Bus, Blob |
-| 배포 구성 | 웹 앱과 워커를 각각 Azure Container Apps에 배포 | 웹 앱을 배포하며, 처리기를 분리할지는 계획 단계에서 결정 |
+| 배포 구성 | 웹 앱과 워커를 각각 Azure Container Apps에 배포 | 웹 앱을 Azure Container Apps에 배포 |
 
 강사 노트: [Java 워크숍](docs/instructor-notes/java.md) | [.NET 워크숍 (TBD)](docs/instructor-notes/dotnet.md) | [통합 워크숍 (TBD)](docs/instructor-notes/combined.md)
 

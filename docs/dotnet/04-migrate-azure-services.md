@@ -1,79 +1,135 @@
-# .NET 4. Azure 서비스로 이전하고 Windows 의존성 제거하기
+# 4. Azure 서비스로 의존성 이전하기
 
 [전체 목차](../../README.md) | [.NET 목차](README.md) | [이전: 업그레이드](03-upgrade.md) | [다음: azd 준비](05-prepare-azd.md) | [문제 해결](08-troubleshooting.md)
 
-## 목표와 시작 조건
+## 목표
 
-.NET 10 업그레이드 결과와 남은 의존성을 확인한 뒤, 같은 **앱 루트**의 Copilot app PowerShell 7 터미널에서 Modernize CLI를 사용합니다. 이 단계에서는 Azure 리소스를 아직 만들지 않습니다.
+이전 실습에서 준비한 Azure 연동 코드와 테스트가 기존 동작을 유지하는지 검토합니다. Windows 전용 의존성이 남아 있지 않은지 확인하고, 필요한 부분을 수정해 로컬에서 검증합니다.
 
-## 이전 계획과 실행
+## 실습 범위
 
-다음 입력을 앱 루트의 `ws04-azure-code-input.txt`에 UTF-8로 저장하고 실제 평가/업그레이드 결과 경로를 추가합니다.
+이 실습에서는 [실습 3: .NET 10으로 업그레이드하기](03-upgrade.md)에서 준비한 Azure 연동 코드와 테스트를 요구사항과 대조합니다. 빌드와 모의 테스트 결과도 함께 검토합니다. 문제가 있으면 승인한 범위에서 수정하고 로컬 테스트를 다시 실행합니다. 실제 Azure 서비스에 연결할 통합 테스트도 준비하되, 이 단계에서는 실행하지 않습니다.
+
+| 단계 | 다루는 내용 | 이 단계에서 하지 않는 작업 |
+| --- | --- | --- |
+| [실습 3: .NET 10으로 업그레이드하기](03-upgrade.md) | .NET 10 업그레이드, Azure 서비스 이전 코드와 배포 산출물 준비, 로컬 빌드 및 모의 테스트 | Azure 리소스 생성, 실제 Azure 연결, 앱 배포 |
+| 실습 4: Azure 서비스로 의존성 이전하기 (이 문서) | 이전된 Azure 서비스 코드와 테스트 검토, 필요한 수정과 로컬 검증 | Azure 리소스 생성과 실제 연결 |
+| [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md) | Dockerfile, `azure.yaml`, Bicep, DB 초기화 절차와 배포 설정 검토 | 프로비저닝, DB 초기화, 이미지 게시, 배포 |
+| [실습 6: azd로 ACA에 배포하기](06-deploy-aca.md) | 승인 후 Azure 리소스 프로비저닝, DB 초기화, 로컬 이미지 빌드, 배포와 실제 기능 확인 | 승인하지 않은 리소스나 데이터 변경 |
+
+### Azure 이전 대상과 보존할 동작
+
+| 기존 의존성 | 목표 | 보존할 동작 |
+| --- | --- | --- |
+| SQL Server Express LocalDB | Azure SQL Database | 학생, 강좌, 강사, 학과 데이터의 조회와 변경, 통계 화면 |
+| MSMQ(`System.Messaging`) | Azure Service Bus 큐 | 변경 알림의 메시지 형식, 송수신과 오류 처리 |
+| 앱 폴더의 업로드 파일(`Uploads/TeachingMaterials`) | 비공개 Azure Blob Storage | 강좌 교재 이미지의 업로드 후 조회, 교체와 삭제 |
+| ASP.NET Core Data Protection 키(기본값은 로컬 디스크) | 비공개 Azure Blob Storage | 새 수정 버전에서도 쿠키와 위조 방지 토큰 처리 |
+
+## 실습 전 확인 사항
+
+이전 실습의 .NET 10 빌드와 모의 테스트 결과를 확인한 뒤, 같은 Copilot app 터미널의 **앱 루트**를 계속 사용합니다.
+
+## 코드 이전 요구사항 확인
+
+다음 요구사항이 생성된 코드와 테스트에 반영됐는지 확인합니다.
 
 ```text
-.github/skills/dotnet-aca-workshop/SKILL.md와 실제 .NET 10 업그레이드 결과를 읽고
-Azure 서비스 이전 코드와 테스트만 계획해 줘. 지금은 실행하지 마.
-기존 사용자 동작과 .NET 10을 유지하고 최종 Linux 실행을 준비해 줘.
+`.github/modernize/rulebook/`의 지침과 실제 업그레이드 결과를 읽고
+Azure 연동 코드와 테스트를 검토해 줘. 파일을 변경하거나 명령을 실행하지 마.
+.NET 10과 현재 패키지 버전을 유지하고 기존 화면과 기능을 보존하는지 확인해 줘.
 
-- LocalDB를 Azure SQL로 바꾸고 Microsoft.Data.SqlClient/EF Core의
-  관리 ID/Entra 인증, TLS와 연결 복구 정책을 현재 버전 기준으로 구성한다.
-- MSMQ/System.Messaging 및 임시 Windows 어댑터를 Service Bus SDK로 대체한다.
-  메시지 포맷, 송수신, 성공 후 complete, 실패 재시도/dead-letter,
-  중복 처리의 멱등성과 종료 시 정리를 포함한다.
-- 소비자가 같은 웹 프로세스에 있다면 BackgroundService 수명 주기를 명확히 한다.
-- 로컬 파일을 private Blob으로 옮기고 기존 화면의 업로드/조회 경로를 연결한다.
-  웹 컨테이너 로컬 디스크나 wwwroot를 영구 저장소로 사용하지 않는다.
-- Data Protection 키를 private Blob 등에 보존하고 앱 이름/저장 경로를 고정해
-  revision 변경으로 쿠키/위조 방지 토큰 처리가 깨지지 않도록 한다.
-- 기본 인증 체인의 로컬 개발자 ID와 ACA 관리 ID를 구분하고 비밀을 Git에 넣지 않는다.
-- EnsureDeleted/데이터베이스 재생성과 자동 파괴적 seed를 제거한다.
-  새 데모 DB의 migration/seed는 명시적으로 승인한 별도 절차로 만든다.
-- System.Web, LocalDB, MSMQ, 레지스트리, 드라이브 문자와 Windows 전용 API의
-  잔존 여부를 조사하고 Linux 최종 경로에서 제거한다.
-- DB 내부 사용자와 역할, 스키마 준비, Azure 데이터 역할과 환경 변수를 문서화한다.
-- 단위 검사와 외부 Azure가 필요한 통합 검사를 분리하고 필요한 테스트를 추가한다.
+- **Azure SQL:** EF Core가 Azure SQL Database에 TLS로 연결하고 관리 ID와 Microsoft Entra 인증을 사용하는지 확인해 줘. 일시적인 연결 오류의 재시도 정책과 쿼리 결과가 원본과 같은지도 검토해 줘. 앱이 시작할 때 `EnsureCreated`, `EnsureDeleted`나 초기 데이터 생성으로 DB를 변경하지 않아야 해.
+- **Service Bus:** MSMQ를 대체하는 알림 송신과 수신을 확인해 줘. 메시지 형식과 처리 동작을 유지하는지, 성공 시 complete, 실패 시 abandon/dead-letter를 수행하는지 검토해 줘. 같은 메시지를 중복 수신해도 결과가 달라지지 않는지(멱등성), 앱이 종료될 때 클라이언트를 정리하는지도 확인해 줘. 알림은 웹 앱에서 보내고 받아야 하며 별도 worker는 추가하지 마.
+- **Blob:** 강좌 교재 이미지를 비공개 Blob에 저장하고, 웹 앱이 관리 ID로 Blob에서 읽어 화면에 제공하는지 확인해 줘. 이미지를 교체하거나 강좌를 삭제할 때 이전 파일을 처리하는 동작도 보존해야 해. 컨테이너 로컬 디스크나 `wwwroot`를 영구 저장소로 쓰거나 공개 컨테이너, 무기한 SAS URL을 사용하지 마.
+- **Data Protection:** 키를 비공개 Blob에 보존하고 앱 이름을 고정하는지 확인해 줘. 새 수정 버전에서도 쿠키와 위조 방지 토큰을 처리할 수 있어야 해. 업로드 파일과 키의 저장 위치는 구분해 줘.
+- **Windows 전용 의존성:** `System.Web`, `System.Messaging`, LocalDB 연결 문자열, 레지스트리, 드라이브 문자와 `\`로 고정한 파일 경로가 남아 있는지 찾아 줘. 임시 Windows 어댑터가 남아 있으면 수정 대상으로 보고해 줘.
+- **인증과 SDK:** 로컬 개발 자격 증명과 ACA 관리 ID를 구분하고, 선택한 인증 방식(예: `DefaultAzureCredential`의 자격 증명 확인 순서)이 실제로 어떻게 동작하는지 설명해 줘. 비밀정보를 코드, 설정, Git에 넣지 마. .NET 10과 Azure SDK, EF Core, `Microsoft.Data.SqlClient`의 호환성을 근거와 함께 확인해 줘.
+- **문서와 테스트:** 변경된 환경 변수, 필요한 리소스와 역할, DB 초기화 절차가 문서화됐는지 확인해 줘. 단위 테스트는 Azure 없이 실행할 수 있어야 해. DB, 큐, Blob 통합 테스트는 별도로 준비하는 계획을 세워 줘.
+- **제외 범위:** 인프라 생성, 실제 DB 변경과 데이터 이전, 이미지 게시, 배포는 작업 목록에서 제외해 줘.
 
-코드/테스트만 작업 목록에 넣고 리소스 생성, 실제 DB 변경/데이터 이전,
-이미지 게시와 배포는 제외해 줘. 실제 검증과 미실행 통합 항목을 구분해 줘.
+각 판단의 근거로 파일 경로와 줄 번호를 제시하고, 코드에서 확인할 수 없는 항목은 미확인으로 표시해 줘.
 ```
 
-```powershell
-$goal = Get-Content ./ws04-azure-code-input.txt -Raw -Encoding utf8
-modernize plan create $goal --source . --language dotnet --plan-name ws04-azure-code
+## 생성 결과 검토
+
+- [ ] 위 검토 요청을 Copilot app 채팅에 보냅니다. 앱 코드나 Azure 리소스는 변경하지 않고, 응답에 제시된 파일 경로와 줄 번호를 확인합니다.
+- [ ] 앱 루트에서 [실습 3: .NET 10으로 업그레이드하기](03-upgrade.md) 이후의 변경을 확인합니다. `git diff`에서 앱 외부 파일, 불필요한 생성물이나 비밀정보가 포함되지 않았는지 살핍니다.
+
+    ```powershell
+    git status --short
+    git log --oneline "$before..HEAD"
+    git diff "$before"
+    ```
+
+- [ ] `infra/`의 Bicep에서 `identity`와 `Microsoft.Authorization/roleAssignments`를 찾습니다. `principalId`가 웹 앱의 관리 ID인지, Service Bus에는 알림 송수신에 필요한 Azure Service Bus Data Sender와 Data Receiver 역할만 할당됐는지 확인합니다. Blob 역할이 해당 스토리지 계정이나 컨테이너 범위에만 적용되는지, Contributor나 구독 전체 권한을 부여하지 않았는지도 살핍니다. 근거가 되는 파일 경로와 줄 번호를 기록하고, 확인할 수 없는 역할 할당은 미확인으로 남깁니다.
+- [ ] [실습 3: .NET 10으로 업그레이드하기](03-upgrade.md)에서 실행한 `dotnet test`의 터미널 결과를 확인해 단위 테스트 상태와 실행된 테스트 수를 기록합니다. Azure 통합 테스트는 실행하지 않고 미실행으로 표시합니다.
+- [ ] `appsettings*.json`과 README에서 로컬 개발 환경과 Azure 설정으로 앱을 실행하는 방법을 확인합니다.
+- [ ] Azure SQL은 ARM 역할이 아니라 DB 내부 사용자와 권한으로 데이터 접근을 제어합니다. DB 사용자, 권한과 초기화 절차는 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 검토하고, 실제 초기화는 [실습 6: azd로 ACA에 배포하기](06-deploy-aca.md)에서 승인 후 수행합니다.
+
+## 발견 사항 조치
+
+수정하거나 추가로 확인할 내용이 있으면 같은 Copilot app 채팅에 다음과 같이 요청합니다.
+
+```text
+위 검토 결과를 코드 수정이 필요한 항목과 추가로 확인할 항목으로 구분해 줘.
+각 항목의 근거, 영향, 수정 방법과 필요한 테스트를 제시해 줘.
+실제 Azure 연결이 필요한 검증은 따로 표시해 줘.
+파일을 변경하거나 명령을 실행하지 마.
 ```
 
-실제 `plan.md`와 `tasks.json`을 함께 읽고 코드/단위 검사 범위를 승인합니다. 무관한 작업 트리 변경과 비밀이 없는지 확인한 뒤 실행 전 커밋을 기록합니다.
+코드 수정이 필요하면 제안된 범위를 검토합니다. 승인한 항목을 명시해 별도로 수정을 요청합니다.
 
-```powershell
-git status --short
-$before = git rev-parse HEAD
-modernize plan execute "승인한 ws04-azure-code와 워크숍 스킬의 코드/테스트만 실행해 줘. Windows 의존성 제거와 Data Protection을 포함하고 Azure/DB 변경과 배포는 하지 마. 미실행 통합 검사를 구분해 줘." --source . --language dotnet --plan-name ws04-azure-code --delegate local
+```text
+위에서 승인한 항목만 수정하고 관련 테스트와 문서를 갱신해 줘.
+앱 루트의 PowerShell 7에서 .NET 10 SDK로 앞서 실행한 빌드와 모의 테스트를 다시 실행해 줘.
+실제 Azure 연결, 리소스 생성, DB 변경과 배포는 하지 마.
+변경 파일, 테스트 결과와 남은 미검증 항목을 보고해 줘.
 ```
 
-## 권한과 데이터 검토
+수정 후 변경 내용과 테스트 결과를 살펴봅니다. 파일이나 리소스를 변경하지 않는 검토를 다시 요청해 문제가 해결됐는지 확인합니다.
 
-Azure SQL에 리소스 역할을 부여하는 것만으로 SQL 접속 권한이 생기지 않습니다. Entra 관리자, 앱 관리 ID의 DB 사용자 생성, 필요한 테이블/프로시저 권한과 migration 실행 주체를 구분합니다. 사용자를 만드는 SQL 절차에서 디렉터리 조회 권한이 필요한지도 확인합니다. 이를 해결하려고 무조건 구독 Owner 또는 디렉터리 전체 권한을 부여하지 않습니다.
+## Azure 통합 테스트 준비
 
-Service Bus 송신/수신 역할과 Blob 데이터 역할은 실제 책임과 범위에 맞게 부여합니다. 관리 ID에 Contributor만 주고 데이터 접근이 된다고 가정하지 않습니다. Data Protection 키는 일반 업로드와 경로를 분리하고 키를 담은 Blob을 공개하지 않습니다.
+실제 Azure의 DB, Service Bus와 Blob에 연결해 검증할 테스트와 실행 스크립트를 준비합니다. 이 테스트는 앞서 실행한 모의 테스트와 별개입니다. Copilot app 채팅에 다음을 요청합니다.
 
-**앱 루트의 Windows PowerShell 7**에서 실제 솔루션 경로로 실행합니다.
+```text
+현재 앱의 Azure 서비스 코드, 테스트와 빌드 설정을 읽고 실제 Azure 연결용 통합 테스트와 실행 스크립트를 작성해 줘.
+기존 테스트 도구를 우선 사용하고 Azure 리소스 생성이나 실제 연결 없이 코드와 실행 안내를 준비해 줘.
 
-```powershell
-dotnet restore "<실제-솔루션-경로>"
-dotnet build "<실제-솔루션-경로>" --no-restore
-dotnet test "<실제-솔루션-경로>" --no-build
-git status --short
-git log --oneline "$before..HEAD"
-git diff --stat "$before..HEAD"
-git diff "$before..HEAD"
-git diff
-git diff --cached
+- Azure SQL의 TLS 연결과 테스트 데이터의 기록 및 조회, Blob의 비공개 저장 및 조회, Service Bus의 메시지 송수신과 처리 결과를 각각 검증해 줘.
+- 실제 코드의 동작과 테스트 대상에 근거해 성공 조건을 작성해 줘. 확인할 수 없는 동작은 추측하지 말고 미검증으로 표시해 줘.
+- 테스트 전용 데이터와 고유 식별자를 사용하고 기존 데이터나 메시지를 수정하거나 삭제하지 마. 메시지는 테스트 전용 큐에서만 수신해 다른 메시지를 소비하지 않도록 해 줘. 자동 정리는 하지 말고 생성한 테스트 데이터와 별도 정리 방법을 안내해 줘.
+- 실제 Azure 연결 테스트는 별도 테스트 프로젝트로 분리하고 솔루션의 기본 `dotnet test`에서는 실행되지 않게 해 줘. 앱 루트의 `scripts/run-azure-it.ps1`로만 명시적으로 실행해 줘.
+- 스크립트로 실행할 때 필수 대상이 없거나 연결에 실패하면 실패로 보고해 줘. 테스트가 없거나 모두 건너뛴 경우도 성공으로 처리하지 마.
+- 테스트 대상은 `AZURE_IT_SQL_SERVER`, `AZURE_IT_SQL_DATABASE`, `AZURE_IT_BLOB_ENDPOINT`, `AZURE_IT_BLOB_CONTAINER`, `AZURE_IT_SERVICEBUS_NAMESPACE`, `AZURE_IT_SERVICEBUS_QUEUE` 환경 변수로 받아 줘. 값이 누락되거나 비어 있거나 `<...>` 형태이면 연결하지 마.
+- 로컬 테스트에서는 `AzureCliCredential`로 Azure CLI에 로그인한 계정만 사용하고 다른 자격 증명으로 대체하지 마. Azure SQL에는 해당 계정의 Entra 토큰으로 TLS 연결해 줘. 토큰은 메모리에서만 사용하고 출력하거나 저장하지 마.
+- 앱 루트에 `scripts/run-azure-it.ps1`을 만들어 줘. 이미 같은 파일이 있으면 덮어쓰지 말고 보고해 줘. 스크립트는 앱 루트에서 직접 실행하고 현재 셸의 환경을 변경하지 않아야 해.
+- 스크립트는 UTF-8 BOM과 LF를 유지해 줘. 스크립트 위치를 기준으로 `../../scripts/powershell-bootstrap.ps1`을 불러오고, `Initialize-WorkshopScript`로 Windows PowerShell 5.1에서 PowerShell 7로 실행을 위임해 줘. 설치 승인 옵션은 사용하지 말고 PowerShell 7이 없으면 종료해 줘.
+- 스크립트가 .NET 10 SDK를 사용하는지 확인해 줘. 직접 실행해도 환경 변수가 호출자 프로세스에 남지 않도록 변경 전 값을 보존하고 실패 시에도 복원해 줘. 통합 테스트 프로젝트가 실제로 실행되는지 확인하고 명령 실패나 누락을 명시적으로 보고해 줘.
+- `az account show`와 `azd env get-value`로 현재 Azure CLI 사용자, 구독, 리소스 그룹과 테스트 대상 값을 조회해 줘. Azure CLI에 로그인한 사용자 계정만 지원하고 다른 계정 유형이면 중단해 줘. azd와 Azure CLI 구독이 다르거나 값이 없으면 중단하고 다른 구독으로 전환하지 마.
+- `AZURE_IT_APP_SERVICEBUS_NAMESPACE`와 `AZURE_IT_APP_SERVICEBUS_QUEUE` 출력으로 앱 큐를 확인해 줘. 테스트 큐가 같은 네임스페이스의 앱 큐와 같으면 중단해 줘. 테스트 대상, 앱 큐, 사용자, 구독, 리소스 그룹, 데이터 읽기와 쓰기 범위, 정리 필요성을 표시하되 토큰이나 비밀은 표시하지 마.
+- 참가자가 실제 대상, Azure CLI 사용자의 DB 접근 권한, 네트워크, 비용과 데이터 변경 범위를 확인하도록 해 줘. 대화형 터미널에서 명시적으로 동의한 경우에만 통합 테스트를 실행해 줘. CI나 비대화형 환경에서는 자동 승인하지 말고 테스트를 실행하지 않은 채 실패로 종료해 줘.
+- 실행할 때마다 새 테스트 결과를 확인해 DB, Blob, Service Bus 테스트가 각각 실행되고 성공했는지 검증해 줘. 테스트 실패, 결과 누락 또는 건너뛰기는 성공으로 처리하지 말고 종료 코드에 반영해 줘. 기존 테스트 결과와 사용자 데이터를 삭제하거나 덮어쓰지 마.
+- 스크립트의 성공, 조회 실패, 구독 불일치, 앱 큐와 테스트 큐 충돌, 사용자 거부, 비대화형 실행과 테스트 실패를 가짜 명령으로 검증해 줘. 실제 Azure 연결과 로그인, 리소스 생성, DB 변경, 배포, 설치는 하지 마.
+- 구독, 리소스, 실행 계정, 필요한 최소 권한과 네트워크 경로, 데이터를 읽고 쓰는 범위, 환경 변수, 예상 비용을 실행 안내에 명시해 줘. 로컬 실행 계정과 배포된 앱의 관리 ID를 구분해 줘.
+- 앱 루트의 PowerShell 7에서 실행할 정확한 준비 및 실행 명령, 결과 확인과 실패 시 조치를 제시해 줘. 값이 없는 대상은 임의로 채우지 마.
+- 비밀정보를 코드, 명령 인자, 로그나 Git에 넣지 마. 의존성이나 도구의 설치가 필요하면 설치하지 말고 필요한 항목을 보고해 줘.
+- 실제 Azure 연결 테스트 실행과 도구 설치는 하지 마. 변경 파일, 모의 검증 결과와 검토가 필요한 항목을 보고해 줘.
 ```
 
-명령별 종료 코드와 실제 테스트 수를 확인하고 실패하면 멈춥니다. 자동 커밋에 앱 외부 파일, 생성물과 비밀이 포함되지 않았는지도 검토합니다.
+생성된 테스트와 스크립트, 실행 안내를 검토합니다. 통합 테스트가 기본 `dotnet test`와 분리됐는지, 스크립트로 실행하면 테스트가 실제로 실행되는지 확인합니다. 대상, 권한과 데이터 범위, 승인 절차와 실패 처리도 살펴봅니다.
 
-아직 Azure 리소스가 없으므로 클라우드 통합 검사 통과를 주장하지 않습니다. 실제 Azure 리소스를 요구하는 로컬 실행은 실습 6의 프로비저닝/DB 초기화 후 수행할 수 있습니다.
+가짜 명령으로 검증한 결과를 기록하고 실제 Azure 연결 테스트는 미실행으로 구분합니다. 필요한 도구나 테스트 대상이 불분명하면 해결한 뒤 진행합니다. 실제 연결 테스트는 [실습 6: azd로 ACA에 배포하기](06-deploy-aca.md)에서 대상과 영향을 확인하고 승인한 뒤 실행합니다.
 
-## 완료 기준과 문제 해결
+## 완료 및 다음 단계
 
-MSMQ가 SDK 패키지 이름만 바뀐 채 남아 있지 않고, SQL/Service Bus/Blob/Data Protection 경로와 환경 설정이 연결되어야 합니다. 단위 검사와 DB 초기화 절차가 있고 미실행 통합 항목이 명확해야 합니다. Linux 컨테이너 빌드와 실제 서비스 연결은 실습 6에서 확인합니다. [문제 해결](08-troubleshooting.md)에서 인증과 Linux 의존성 항목을 참고하세요.
+- [ ] 생성된 Azure 서비스 코드와 테스트를 요구사항과 대조하고, 판단 근거로 파일 경로와 줄 번호를 기록했습니다. 확인할 수 없는 항목은 미확인으로 남겼습니다.
+- [ ] Azure SQL, Service Bus, Blob과 Data Protection의 이전 경로를 확인하고 Windows 전용 의존성이 남아 있지 않은지 확인했습니다.
+- [ ] [실습 3: .NET 10으로 업그레이드하기](03-upgrade.md)의 단위 테스트 결과와 미실행 Azure 통합 테스트를 구분해 기록했습니다. 수정한 경우 다시 실행한 테스트 결과도 기록했습니다.
+- [ ] 실제 Azure 통합 테스트 코드, 실행 스크립트와 실행 안내를 검토하고 테스트를 미실행으로 기록했습니다.
+- [ ] 로컬 개발 환경과 Azure 설정으로 실행하는 방법을 앱의 설정 파일과 README에서 확인했습니다.
+- [ ] 발견 사항의 조치 결과와 미확인 항목을 기록했습니다.
+- [ ] 실제 Azure 리소스를 변경하거나 연결하지 않았습니다.
+
+위 항목을 모두 마쳤다면 다음 단계인 [5. azd 배포 산출물 준비하기](05-prepare-azd.md)로 이동합니다.

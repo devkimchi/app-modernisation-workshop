@@ -15,6 +15,8 @@ $script:Saved = [ordered]@{}
 $script:Approved = $true
 $script:Interactive = $true
 $script:Case = 'success'
+$script:Sleeps = [Collections.Generic.List[int]]::new()
+$script:WebAttempts = 0
 $adminId = '00000000-0000-0000-0000-00000000000a'
 function New-DeploymentFixture {
     return @{
@@ -122,12 +124,13 @@ function psql {
 }
 function Invoke-WebRequest {
     [CmdletBinding()]
-    param($Uri, $TimeoutSec, $MaximumRedirection)
+    param($Uri, $TimeoutSec, $MaximumRedirection, [switch]$SkipHttpErrorCheck)
     if ("$Uri" -match 'cacerts.digicert.com|microsoft.com/pkiops') {
         if ($script:Case -eq 'download-failure') { throw 'Fixture download failure' }
         return @{ Content = $script:CertificateBytes }
     }
-    if ($script:Case -eq 'http-failure') { throw 'Fixture HTTP failure' }
+    $script:WebAttempts++
+    if ($script:Case -eq 'http-failure' -or ($script:Case -eq 'cold-start' -and $script:WebAttempts -le 2)) { throw 'Fixture HTTP failure' }
     $final = switch ($script:Case) {
         'redirect-same-host' { 'https://web.example.test/storage' }
         'redirect-other-host' { 'https://login.example.test/' }
@@ -135,6 +138,7 @@ function Invoke-WebRequest {
     }
     return @{ StatusCode = $(if ($script:Case -eq 'http-redirect') { 302 } else { 200 }); BaseResponse = @{ RequestMessage = @{ RequestUri = [Uri]$final } } }
 }
+function Start-Sleep { param([int]$Seconds) $script:Sleeps.Add($Seconds) }
 function Reset-Deployment {
     $script:Azure = New-DeploymentFixture
     $script:Case = 'success'
@@ -370,14 +374,21 @@ try {
 
     Reset-Deployment
     foreach ($case in @('stale-revision', 'unhealthy', 'worker-ingress', 'http-failure', 'http-redirect', 'redirect-other-host', 'worker-scaled-down', 'degraded')) {
+        $script:WebAttempts = 0
+        $script:Sleeps.Clear()
         $script:Case = $case
         Assert-DeploymentFailure { Test-JavaDeploymentStatus @{} } $case
+        if ($case -eq 'http-failure') { Assert-Deployment ($script:WebAttempts -eq 6 -and $script:Sleeps.Count -eq 5) 'HTTP failures stop after six attempts' }
+        if ($case -eq 'http-redirect') { Assert-Deployment ($script:WebAttempts -eq 1 -and $script:Sleeps.Count -eq 0) 'non-transient HTTP status is not retried' }
     }
-    foreach ($case in @('success', 'web-scaled-down', 'max-scale', 'custom-port', 'redirect-same-host')) {
+    foreach ($case in @('success', 'web-scaled-down', 'max-scale', 'custom-port', 'redirect-same-host', 'cold-start')) {
         $script:Case = $case
+        $script:WebAttempts = 0
+        $script:Sleeps.Clear()
         Test-JavaDeploymentStatus @{} | Out-Null
         $script:Passed++
     }
+    Assert-Deployment ($script:WebAttempts -eq 3 -and $script:Sleeps.Count -eq 2) 'web check retries while the app starts'
     $script:Case = 'success'
     Assert-Deployment (-not ($script:Calls -match 'logs show.*--follow')) 'logs are bounded'
 

@@ -160,6 +160,7 @@ psql() {
 }
 curl() {
     local output=''
+    printf 'curl %s\n' "$*" >> "$CALLS"
     [[ "$CASE_NAME" != download-failure && "$CASE_NAME" != http-failure ]] || return 42
     while (( $# )); do
         if [[ "$1" == --output ]]; then output="$2"; shift; fi
@@ -367,6 +368,7 @@ PASSED=$((PASSED + 5))
 for CASE_NAME in stale-revision unhealthy worker-ingress http-failure http-redirect redirect-other-host worker-scaled-down degraded; do run_case fail status; done
 for CASE_NAME in success web-scaled-down max-scale redirect-same-host custom-port; do run_case pass status; done
 expect "$TEMPORARY/err" 'target port 5000' 'non-8080 target port accepted'
+expect "$CALLS" '^curl .*--max-time 30 --retry 5 --retry-delay 10 ' 'web check retries while the app starts'
 reject "$CALLS" 'logs show.*--follow' 'logs are bounded'
 
 CASE_NAME=success

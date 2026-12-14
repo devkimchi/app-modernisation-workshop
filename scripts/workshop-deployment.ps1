@@ -636,23 +636,39 @@ function Test-WorkshopContainerAppStatus {
 }
 
 function Test-WorkshopWebAvailability {
-    param([string]$Url)
+    param([string]$Url, [int]$Attempts = 6, [int]$DelaySeconds = 10)
     Write-WorkshopDeploymentMessage INFO "Checking web HTTP availability: $Url"
-    try {
-        # Follow redirects such as / to /storage, but only accept a final response from the same host.
-        $response = Invoke-WebRequest -Uri $Url -TimeoutSec 30 -MaximumRedirection 5 -ErrorAction Stop
-        $final = $null
-        if ($response.BaseResponse -and $response.BaseResponse.RequestMessage) { $final = $response.BaseResponse.RequestMessage.RequestUri }
-        if ($final -and $final.Host -ne ([Uri]$Url).Host) {
-            Write-WorkshopDeploymentMessage FAIL "Web redirected to another host: $($final.Host)"
+    # Match curl --retry: a web app scaled to zero can take longer than one request to start.
+    $transientStatuses = @(408, 429, 500, 502, 503, 504)
+    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+        $problem = $null
+        try {
+            # Follow redirects such as / to /storage, but only accept a final response from the same host.
+            $response = Invoke-WebRequest -Uri $Url -TimeoutSec 30 -MaximumRedirection 5 -SkipHttpErrorCheck -ErrorAction Stop
+            $final = $null
+            if ($response.BaseResponse -and $response.BaseResponse.RequestMessage) { $final = $response.BaseResponse.RequestMessage.RequestUri }
+            if ($final -and $final.Host -ne ([Uri]$Url).Host) {
+                Write-WorkshopDeploymentMessage FAIL "Web redirected to another host: $($final.Host)"
+                return $false
+            }
+            $status = [int]$response.StatusCode
+            if ($status -ge 200 -and $status -lt 300) {
+                if ($final -and $final.AbsoluteUri -ne ([Uri]$Url).AbsoluteUri) { Write-WorkshopDeploymentMessage INFO "Followed redirects to $($final.AbsoluteUri)" }
+                return $true
+            }
+            if ($transientStatuses -notcontains $status) {
+                Write-WorkshopDeploymentMessage FAIL "Web returned HTTP $status."
+                return $false
+            }
+            $problem = "HTTP $status"
+        }
+        catch { $problem = $_.Exception.Message }
+        if ($attempt -ge $Attempts) {
+            Write-WorkshopDeploymentMessage FAIL "Web HTTP check failed after $Attempts attempts: $problem"
             return $false
         }
-        if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 300) {
-            if ($final -and $final.AbsoluteUri -ne ([Uri]$Url).AbsoluteUri) { Write-WorkshopDeploymentMessage INFO "Followed redirects to $($final.AbsoluteUri)" }
-            return $true
-        }
-        Write-WorkshopDeploymentMessage FAIL "Web returned HTTP $($response.StatusCode)."
+        Write-WorkshopDeploymentMessage INFO "Web is not ready yet (attempt $attempt/$Attempts): $problem The app may be starting from zero replicas; retrying in $DelaySeconds seconds."
+        Start-Sleep -Seconds $DelaySeconds
     }
-    catch { Write-WorkshopDeploymentMessage FAIL "Web HTTP check failed: $($_.Exception.Message)" }
     return $false
 }

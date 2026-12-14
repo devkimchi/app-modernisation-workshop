@@ -15,6 +15,8 @@ $script:Saved = [ordered]@{}
 $script:Approved = $true
 $script:Interactive = $true
 $script:Case = 'success'
+$script:Sleeps = [Collections.Generic.List[int]]::new()
+$script:WebAttempts = 0
 $adminId = '00000000-0000-0000-0000-00000000000a'
 $clientId = '11111111-2222-3333-4444-555555555555'
 $systemClientId = '66666666-7777-8888-9999-000000000000'
@@ -111,11 +113,14 @@ function Invoke-WorkshopDeploymentTool {
 }
 function Invoke-WebRequest {
     [CmdletBinding()]
-    param($Uri, $TimeoutSec, $MaximumRedirection)
-    if ($script:Case -eq 'http-failure') { throw 'Fixture HTTP failure' }
+    param($Uri, $TimeoutSec, $MaximumRedirection, [switch]$SkipHttpErrorCheck)
+    $script:WebAttempts++
+    if ($script:Case -eq 'http-failure' -or ($script:Case -eq 'cold-start' -and $script:WebAttempts -le 2)) { throw 'Fixture HTTP failure' }
+    $status = switch ($script:Case) { 'http-not-found' { 404 } 'http-unavailable' { 503 } default { 200 } }
     $final = if ($script:Case -eq 'redirect-other-host') { 'https://login.example.test/' } else { "$Uri" }
-    return @{ StatusCode = 200; BaseResponse = @{ RequestMessage = @{ RequestUri = [Uri]$final } } }
+    return @{ StatusCode = $status; BaseResponse = @{ RequestMessage = @{ RequestUri = [Uri]$final } } }
 }
+function Start-Sleep { param([int]$Seconds) $script:Sleeps.Add($Seconds) }
 function Reset-Deployment {
     $script:Azure = New-DotnetFixture
     $script:Case = 'success'
@@ -233,14 +238,21 @@ try {
     Test-DotnetDeploymentStatus @{} | Out-Null
     $script:Passed++
     Assert-Deployment (-not ($script:Calls -match 'logs show.*--follow')) 'logs are bounded'
-    foreach ($case in @('max-scale', 'scaled-to-zero')) {
+    foreach ($case in @('max-scale', 'scaled-to-zero', 'cold-start')) {
         $script:Case = $case
+        $script:WebAttempts = 0
+        $script:Sleeps.Clear()
         Test-DotnetDeploymentStatus @{} | Out-Null
         $script:Passed++
     }
-    foreach ($case in @('unhealthy', 'degraded', 'internal-ingress', 'http-failure', 'redirect-other-host')) {
+    Assert-Deployment ($script:WebAttempts -eq 3 -and $script:Sleeps.Count -eq 2) 'web check retries while the app starts'
+    foreach ($case in @('unhealthy', 'degraded', 'internal-ingress', 'http-failure', 'http-unavailable', 'http-not-found', 'redirect-other-host')) {
         $script:Case = $case
+        $script:WebAttempts = 0
+        $script:Sleeps.Clear()
         Assert-DeploymentFailure { Test-DotnetDeploymentStatus @{} } "status: $case"
+        if ($case -in @('http-failure', 'http-unavailable')) { Assert-Deployment ($script:WebAttempts -eq 6 -and $script:Sleeps.Count -eq 5) "$case stops after six attempts" }
+        if ($case -eq 'http-not-found') { Assert-Deployment ($script:WebAttempts -eq 1 -and $script:Sleeps.Count -eq 0) 'HTTP 404 is not retried' }
     }
 
     Reset-Deployment

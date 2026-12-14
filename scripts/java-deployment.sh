@@ -648,7 +648,8 @@ jd_status() {
     if [[ -n "$web_url" ]]; then
         jd_message INFO "Checking web HTTP availability: $web_url"
         # Follow redirects such as / to /storage, but only accept a final response from the same host.
-        result=$(jd_tool curl --fail --silent --show-error --location --max-redirs 5 --max-time 30 --output /dev/null \
+        # Retry timeouts and temporary HTTP errors because a web app scaled to zero can take longer than one request to start.
+        result=$(jd_tool curl --fail --silent --show-error --location --max-redirs 5 --max-time 30 --retry 5 --retry-delay 10 --output /dev/null \
             --write-out '%{http_code} %{url_effective}' "$web_url") || failed=1
         code="${result%% *}"
         final="${result#* }"

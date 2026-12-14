@@ -23,7 +23,7 @@
 
 ## 승인한 계획 실행
 
-앱 루트에서 Git 상태를 확인하고 실행 직전의 커밋 ID를 저장한 뒤 Modernize CLI를 실행합니다. 계획의 첫 단계인 .NET Framework 4.8 기준 테스트부터 시작합니다.
+앱 루트에서 Git 상태를 확인하고 실행 직전의 커밋 ID를 저장한 뒤 Modernize CLI를 실행합니다. 계획의 첫 단계인 .NET Framework 4.8 원본의 빌드와 동작 기준 기록부터 시작합니다.
 
 ```powershell
 # PowerShell

@@ -47,6 +47,8 @@ modernize
 
 `Select a plan`에서 `Enter`를 누르고, 계획 목록에서 `Space`로 `modernization-plan`을 선택한 뒤 `Enter`를 누릅니다. 이어서 `Execute the plan`을 선택하고 `Enter`를 눌러 실행합니다. 이후 에이전트가 질문하면 내용을 읽고 권장 옵션을 선택하거나 직접 답변합니다.
 
+실행이 끝나면 `Modernization Plan Execution Summary`에서 모든 작업의 상태가 `Success`인지 확인합니다. `SUCCESS: Modernization plan has been executed.`는 실행이 끝났다는 뜻이며, 모든 작업이 성공했다는 뜻은 아닙니다. 실패한 작업이 있으면 [문제 해결](08-troubleshooting.md#업그레이드와-azure-서비스-이전)을 참고합니다.
+
 > [!CAUTION]
 >
 > 실행이 중간에 멈추고 더 이상 진행되지 않을 수 있습니다. 이때는 Copilot app에서 원인을 확인하고 문제를 해결한 뒤 계속 진행합니다.

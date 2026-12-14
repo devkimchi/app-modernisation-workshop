@@ -24,39 +24,40 @@ FROM (VALUES (:'web_identity_name'), (:'worker_identity_name')) AS apps(role_nam
 \endif
 
 \if :verify_schema
-    SELECT role_name,
-           has_table_privilege(role_name, 'public.image_metadata', 'SELECT') AS can_select,
-           has_table_privilege(role_name, 'public.image_metadata', 'INSERT') AS can_insert,
-           has_table_privilege(role_name, 'public.image_metadata', 'UPDATE') AS can_update,
-           has_table_privilege(role_name, 'public.image_metadata', 'DELETE') AS can_delete
-    FROM (VALUES (:'web_identity_name'), (:'worker_identity_name')) AS apps(role_name);
+    SELECT c.relname AS table_name,
+           pg_get_userbyid(c.relowner) AS table_owner,
+           apps.role_name,
+           has_table_privilege(apps.role_name, c.oid, 'SELECT') AS can_select,
+           has_table_privilege(apps.role_name, c.oid, 'INSERT') AS can_insert,
+           has_table_privilege(apps.role_name, c.oid, 'UPDATE') AS can_update,
+           has_table_privilege(apps.role_name, c.oid, 'DELETE') AS can_delete,
+           has_table_privilege(apps.role_name, c.oid, 'TRUNCATE') AS can_truncate,
+           has_table_privilege(apps.role_name, c.oid, 'REFERENCES') AS can_reference,
+           has_table_privilege(apps.role_name, c.oid, 'TRIGGER') AS can_trigger
+    FROM pg_catalog.pg_class AS c
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+    CROSS JOIN (VALUES (:'web_identity_name'), (:'worker_identity_name')) AS apps(role_name)
+    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+    ORDER BY c.relname, apps.role_name;
 
-    SELECT bool_and(
-        has_table_privilege(role_name, 'public.image_metadata', 'SELECT')
-        AND has_table_privilege(role_name, 'public.image_metadata', 'UPDATE')
-        AND has_table_privilege(role_name, 'public.image_metadata', 'INSERT') = is_web
-        AND has_table_privilege(role_name, 'public.image_metadata', 'DELETE') = is_web
-        AND NOT has_table_privilege(role_name, 'public.image_metadata', 'TRUNCATE')
-        AND NOT has_table_privilege(role_name, 'public.image_metadata', 'REFERENCES')
-        AND NOT has_table_privilege(role_name, 'public.image_metadata', 'TRIGGER')) AS valid
-    FROM (VALUES (:'web_identity_name', true), (:'worker_identity_name', false)) AS apps(role_name, is_web)
+    SELECT count(*) > 0 AND COALESCE(bool_and(
+        has_table_privilege(apps.role_name, c.oid, 'SELECT')
+        AND has_table_privilege(apps.role_name, c.oid, 'UPDATE')
+        AND has_table_privilege(apps.role_name, c.oid, 'INSERT') = apps.is_web
+        AND has_table_privilege(apps.role_name, c.oid, 'DELETE') = apps.is_web
+        AND NOT has_table_privilege(apps.role_name, c.oid, 'TRUNCATE')
+        AND NOT has_table_privilege(apps.role_name, c.oid, 'REFERENCES')
+        AND NOT has_table_privilege(apps.role_name, c.oid, 'TRIGGER')
+        AND pg_get_userbyid(c.relowner) = current_user), false) AS valid
+    FROM pg_catalog.pg_class AS c
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+    CROSS JOIN (VALUES (:'web_identity_name', true), (:'worker_identity_name', false)) AS apps(role_name, is_web)
+    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
     \gset tables_
     \if :tables_valid
     \else
         DO $check$ BEGIN
-            RAISE EXCEPTION 'Effective table permissions differ from the workshop contract.';
-        END; $check$;
-    \endif
-
-    SELECT pg_get_userbyid(relowner) AS table_owner,
-           pg_get_userbyid(relowner) = current_user AS valid
-    FROM pg_class WHERE oid = 'public.image_metadata'::regclass
-    \gset owner_
-    \echo 'Table owner:' :owner_table_owner
-    \if :owner_valid
-    \else
-        DO $check$ BEGIN
-            RAISE EXCEPTION 'The table must be owned by the initializing administrator.';
+            RAISE EXCEPTION 'Tables in schema public must exist, be owned by the initializing administrator, and allow web SELECT/INSERT/UPDATE/DELETE and worker SELECT/UPDATE only.';
         END; $check$;
     \endif
 \endif

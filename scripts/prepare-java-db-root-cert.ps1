@@ -16,7 +16,9 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 }
 $bootstrap = Initialize-WorkshopScript -ScriptPath $PSCommandPath -BoundParameters $PSBoundParameters -RemainingArguments $args
 if ($bootstrap.Handled) { exit $bootstrap.Code }
+$options = [hashtable]::new($PSBoundParameters, [StringComparer]::OrdinalIgnoreCase)
+$remaining = $args
 . (Join-Path $PSScriptRoot 'java-deployment.ps1')
-try { Invoke-JavaDeployment certificate -Help:$Help -RemainingArguments $args }
+try { Invoke-JavaDeployment certificate -Options $options -RemainingArguments $remaining }
 catch { Write-JavaDeploymentMessage FAIL $_.Exception.Message; exit 1 }
 exit 0

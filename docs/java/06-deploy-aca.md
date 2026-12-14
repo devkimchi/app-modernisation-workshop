@@ -19,7 +19,17 @@
 
 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 산출물을 검토하고 승인한 뒤, 같은 Copilot app 터미널의 **앱 루트**를 사용합니다.
 
-이 문서의 `../scripts/`에 있는 스크립트는 앱 루트에서 직접 실행합니다. Windows PowerShell 5.1에서는 PowerShell 7로 실행을 위임합니다. 방화벽이나 DB를 변경하는 스크립트는 대상 정보를 표시하고 `APPLY` 입력으로 승인을 받습니다. CI나 비대화형 환경에서는 변경 작업을 실행하지 않습니다. 오류가 나면 다음 단계로 넘어가지 마세요.
+이 문서의 `../scripts/`에 있는 스크립트는 앱 루트에서 직접 실행합니다. Windows PowerShell 5.1에서는 PowerShell 7로 실행을 위임합니다. 방화벽, DB와 azd 환경 값을 변경하는 스크립트는 대상 정보를 표시하고 `APPLY` 입력으로 승인을 받습니다. CI나 비대화형 환경에서는 변경 작업을 실행하지 않습니다. 오류가 나면 다음 단계로 넘어가지 마세요.
+
+스크립트는 Modernize가 만든 Bicep 출력 이름에 의존하지 않습니다. azd 환경의 구독과 환경 이름으로 리소스 그룹을 찾고, 그 안의 실제 리소스에서 대상을 찾아 값과 찾은 방법을 먼저 표시합니다. 후보가 없거나 여러 개면 추측하지 않고 멈추며, 다음 옵션으로 대상을 지정하도록 안내합니다. 스크립트별로 지원하는 옵션은 `--help` 또는 `-Help`로 확인합니다.
+
+| 지정할 대상 | Bash | PowerShell |
+| --- | --- | --- |
+| 리소스 그룹 | `--resource-group` | `-ResourceGroup` |
+| web, worker 앱 | `--web-app`, `--worker-app` | `-WebApp`, `-WorkerApp` |
+| PostgreSQL 서버와 DB | `--server`, `--database` | `-Server`, `-Database` |
+| 테이블 SQL 파일 | `--sql-path`(실행 순서대로 반복) | `-SqlPath`(실행 순서대로 쉼표로 구분) |
+| 통합 테스트 대상 | `--storage-account`, `--blob-container`, `--servicebus-namespace`, `--app-queue`, `--test-queue` | `-StorageAccount`, `-BlobContainer`, `-ServiceBusNamespace`, `-AppQueue`, `-TestQueue` |
 
 로컬 이미지 빌드를 위해 Docker Engine을 실행하고 `docker info`로 연결을 확인합니다.
 
@@ -107,7 +117,7 @@ $rg = azd env get-value AZURE_RESOURCE_GROUP
 az resource list --resource-group $rg --query "[].{name:name,type:type}" --output table
 ```
 
-목록을 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 승인한 리소스와 대조합니다. 프로비저닝이 실패했거나 이름이 비어 있거나 필요한 리소스가 없으면 원인을 해결한 뒤 진행합니다.
+목록을 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 승인한 리소스와 대조합니다. 프로비저닝이 실패했거나 이름이 비어 있거나 필요한 리소스가 없으면 원인을 해결한 뒤 진행합니다. `AZURE_RESOURCE_GROUP` 값이 없다는 오류가 나오면 Azure 포털에서 `azd-env-name` 태그가 이번 환경명과 같은 리소스 그룹을 확인합니다. 이후 스크립트도 같은 방법으로 리소스 그룹을 찾습니다.
 
 ### DB 방화벽에 클라이언트 IP 등록
 
@@ -124,7 +134,7 @@ Azure Portal에서 대상 PostgreSQL 서버의 **네트워킹**을 열고 **현�
 
 #### 스크립트로 등록
 
-`<확인한-공인-IPv4>`를 실제 주소로 바꾸고 IP 등록 스크립트를 실행합니다. 표시된 서버와 IP 주소를 확인한 뒤 승인합니다. 방화벽 규칙을 조회하고 변경할 권한이 필요합니다. 스크립트는 IP 하나만 등록하며 기존 규칙을 삭제하거나 허용 범위를 덮어쓰지 않습니다. Azure 서비스 전체나 모든 IP를 허용하는 규칙도 만들지 않습니다.
+`<확인한-공인-IPv4>`를 실제 주소로 바꾸고 IP 등록 스크립트를 실행합니다. 스크립트가 리소스 그룹에서 찾은 PostgreSQL 서버와 IP 주소를 확인한 뒤 승인합니다. 방화벽 규칙을 조회하고 변경할 권한이 필요합니다. 스크립트는 IP 하나만 등록하며 기존 규칙을 삭제하거나 허용 범위를 덮어쓰지 않습니다. Azure 서비스 전체나 모든 IP를 허용하는 규칙도 만들지 않습니다.
 
 ```bash
 # zsh/bash
@@ -157,20 +167,20 @@ $clientIp = "<확인한-공인-IPv4>"
 >
 > 공개 네트워크 접근이 활성화된 서버에서는 [Azure CLI로도 Azure 서비스 접근을 허용](https://learn.microsoft.com/en-us/cli/azure/postgres/flexible-server/firewall-rule#az-postgres-flexible-server-firewall-rule-create)할 수 있습니다.
 >
-> **다른 구독의 Azure 서비스에도 네트워크 접근을 허용하는 범위**를 확인하고 승인한 경우에만 실행합니다.
+> **다른 구독의 Azure 서비스에도 네트워크 접근을 허용하는 범위**를 확인하고 승인한 경우에만 실행합니다. `<PostgreSQL-서버-이름>`은 Azure 포털이나 IP 등록 스크립트에서 확인한 서버 이름으로 바꿉니다.
 >
 > ```bash
 > # zsh/bash
 > rg=$(azd env get-value AZURE_RESOURCE_GROUP)
-> pgServer=$(azd env get-value POSTGRESQL_SERVER)
+> pgServer="<PostgreSQL-서버-이름>"
 > address="0.0.0.0"
-> az postgres flexible-server firewall-rule create --resource-group $rg --server-name $pgServer --name AllowAzureServices --start-ip-address $address --end-ip-address $address
+> az postgres flexible-server firewall-rule create --resource-group "$rg" --server-name "$pgServer" --name AllowAzureServices --start-ip-address "$address" --end-ip-address "$address"
 > ```
 >
 > ```powershell
 > # PowerShell
 > $rg = azd env get-value AZURE_RESOURCE_GROUP
-> $pgServer= azd env get-value POSTGRESQL_SERVER
+> $pgServer = "<PostgreSQL-서버-이름>"
 > $address = "0.0.0.0"
 > az postgres flexible-server firewall-rule create --resource-group $rg --server-name $pgServer --name AllowAzureServices --start-ip-address $address --end-ip-address $address
 > ```
@@ -206,9 +216,7 @@ if ($LASTEXITCODE -ne 0) { throw "Root CA preparation failed." }
 
 **로컬 PC의 Azure CLI에 로그인한 Entra 관리자로 DB 사용자와 테이블을 생성하고 권한을 부여**합니다. 앱은 web/worker 관리 ID로 연결합니다. 현재 PC에서 DB에 접근할 수 있고 현재 셸에 `PGSSLROOTCERT`가 설정되어 있어야 합니다.
 
-앱 루트에서 아래 DB 정보 조회 스크립트를 실행합니다. 초기화 스크립트의 기본 SQL 경로는 `infra/db/bootstrap-identities.sql`과 `infra/db/initialize-image-metadata.sql`입니다. 경로가 다르면 Bash의 `--sql-path`, PowerShell의 `-SqlPath`로 지정합니다.
-
-초기화 전에 서버, 관리자, web/worker 관리 ID 이름과 DB 이름을 조회해 승인한 대상과 대조합니다. 앱마다 사용자 할당 관리 ID가 정확히 하나여야 하며 조회에 실패하거나 값이 비어 있으면 중단합니다.
+초기화 전에 앱 루트에서 아래 DB 정보 조회 스크립트를 실행합니다. 서버, DB, 관리자, web/worker 앱과 관리 ID 이름을 찾은 방법과 함께 표시하므로 승인한 대상과 대조합니다. 현재 Azure CLI 사용자가 서버의 Microsoft Entra 관리자가 아니거나, web과 worker가 같은 관리 ID를 사용하거나, 조회에 실패하면 중단합니다.
 
 ```bash
 # zsh/bash
@@ -222,7 +230,7 @@ if ($LASTEXITCODE -ne 0) { throw "Root CA preparation failed." }
 
 #### 1. DB 사용자와 기본 권한 설정
 
-`postgres` DB에 Entra 관리자로 연결해 검토한 SQL을 실행합니다. SQL은 web/worker 보안 주체를 생성하고 DB 연결 권한을 부여합니다. 이후 앱 DB에 연결해 스키마 사용 권한을 설정해야 합니다. 실행이 끝나면 스크립트가 두 역할에 `CONNECT`와 `USAGE`가 허용되고 스키마 `CREATE`는 금지됐는지 유효 권한을 확인합니다.
+`postgres` DB에 Entra 관리자로 연결해 [사용자 설정 SQL](../../scripts/java-db-users.sql)을 실행합니다. web/worker 관리 ID의 DB 역할이 없으면 만들고, 이미 있으면 해당 관리 ID와 연결됐는지 확인합니다. 이어서 DB 연결 권한과 앱 DB의 `public` 스키마 사용 권한을 부여합니다. 실행이 끝나면 스크립트가 두 역할에 `CONNECT`와 `USAGE`가 허용되고 스키마 `CREATE`는 금지됐는지 유효 권한을 확인합니다.
 
 ```bash
 # zsh/bash
@@ -236,7 +244,9 @@ if ($LASTEXITCODE -ne 0) { throw "Root CA preparation failed." }
 
 #### 2. 테이블 생성과 앱 권한 설정
 
-같은 Entra 관리자 계정으로 앱 DB에 연결해 테이블과 앱 권한을 설정합니다. 관리자 단계만 끝낸 경우에도 이 단계는 필요합니다. 실행 후 스크립트가 테이블 소유자와 web/worker의 유효 권한을 확인합니다.
+같은 Entra 관리자 계정으로 앱 DB에 연결해 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 검토한 테이블 SQL을 실행하고, [권한 부여 SQL](../../scripts/java-db-grants.sql)로 web/worker 권한을 설정합니다. 앞 단계만 끝낸 경우에도 이 단계는 필요합니다. 실행 후 스크립트가 테이블 소유자와 web/worker의 유효 권한을 확인합니다.
+
+스크립트는 `infra/` 아래 SQL 파일 중 테이블, 인덱스와 초기 데이터만 담은 파일을 찾아 실행합니다. DB 사용자 생성, 권한 부여, `<...>` 자리 표시자나 psql 변수가 있는 파일은 실행하지 않고 이유를 표시합니다. 실행할 파일이 없으면 실습 5의 "발견 사항 조치"에서 SQL을 고칩니다. 실행할 파일이 여러 개인데 파일 이름에 순서 번호가 없으면 옵션으로 실행 순서를 지정합니다.
 
 ```bash
 # zsh/bash
@@ -252,7 +262,7 @@ if ($LASTEXITCODE -ne 0) { throw "Root CA preparation failed." }
 
 두 초기화 스크립트는 [권한 검증 SQL](../../scripts/java-db-permissions.sql)을 자동으로 실행하므로 별도 쿼리를 입력할 필요는 없습니다. 각 스크립트 실행 끝에 `[PASS] SQL and effective permission checks completed.`로 시작하는 메시지가 나오는지 확인합니다.
 
-출력에서 테이블 소유자가 초기화한 관리자이고, web은 조회, 추가, 수정, 삭제를, worker는 조회와 수정만 할 수 있는지 확인합니다. 두 앱 역할에는 스키마 생성이나 테이블 변경 권한이 없어야 합니다.
+출력에서 `public` 스키마의 모든 테이블 소유자가 초기화한 관리자이고, web은 조회, 추가, 수정, 삭제를, worker는 조회와 수정만 할 수 있는지 확인합니다. 두 앱 역할에는 스키마 생성이나 테이블 변경 권한이 없어야 합니다.
 
 실패하면 일부 변경이 적용됐을 수 있으므로 DB 상태와 원인을 확인합니다. 초기화와 권한 검증을 완료하고 승인한 범위와 일치하는지 확인한 뒤 배포합니다. 앱 관리 ID의 인증과 실제 연결은 배포 후 확인합니다.
 
@@ -288,7 +298,7 @@ Azure 포털에서 앞서 확인한 리소스 그룹을 열고 web과 worker Con
 2. **설정 → 수신(Ingress)** 에서 web과 worker의 수신 설정이 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 검토한 구성과 일치하는지 확인합니다.
 3. worker의 **모니터링 → 로그 스트림(Log stream) → 콘솔(Console)** 에서 처리 로그와 오류를 확인합니다. 수정 버전, 복제본 또는 컨테이너가 여러 개라면 해당 대상을 선택합니다.
 
-터미널에서는 아래 배포 점검 스크립트로 두 앱의 최신 수정 버전이 준비 완료 상태인지, 활성화되어 정상 동작하는지 확인합니다. web은 외부 ingress와 8080 포트를 사용하고 worker는 ingress가 꺼져 있는지도 확인합니다. 각 앱의 최근 시스템 로그 20줄과 web의 HTTP 응답도 조회합니다. 필요한 azd 출력이 없거나 검사에 실패하면 오류로 종료합니다.
+터미널에서는 아래 배포 점검 스크립트로 두 앱의 최신 수정 버전이 준비 완료 상태인지, 활성화되어 정상 동작하는지 확인합니다. web은 외부 ingress와 대상 포트가 설정되어 있는지, worker는 ingress가 꺼져 있는지도 확인합니다. 출력된 web의 대상 포트가 앱의 수신 포트와 같은지는 직접 확인합니다. 각 앱의 최근 시스템 로그 20줄과 web의 HTTP 응답도 조회합니다. HTTP 응답은 같은 호스트 안의 리디렉션(예: `/`에서 `/storage`로 이동)을 따라가 최종 응답을 확인하며, 다른 호스트로 이동하면 실패로 판단합니다. 확인할 앱을 찾지 못하거나 검사에 실패하면 오류로 종료합니다.
 
 ```bash
 # zsh/bash
@@ -307,10 +317,23 @@ Azure 포털에서 앞서 확인한 리소스 그룹을 열고 web과 worker Con
 [실습 4: Azure 서비스로 의존성 이전하기](04-migrate-azure-services.md#azure-통합-테스트-준비)에서 준비한 테스트는 실제 Azure의 DB, Service Bus와 Blob에 연결해 데이터를 읽고 씁니다. 로컬 실행 계정의 권한을 사용하므로 이 결과만으로 web이나 worker의 관리 ID 인증까지 확인할 수는 없습니다.
 
 1. [실습 4: Azure 서비스로 의존성 이전하기](04-migrate-azure-services.md#azure-통합-테스트-준비)에서 생성한 테스트, `azure-it` 프로필, 실행 스크립트와 안내를 검토합니다. 테스트나 스크립트가 없거나 실행 설정이 불분명하면 해당 실습을 보완한 뒤 진행합니다.
-2. 테스트 대상과 실행 계정을 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 검토한 출력 및 DB 초기화 안내와 대조합니다. Azure CLI 사용자에게 DB, Blob과 테스트 전용 큐에 필요한 최소한의 데이터 접근 권한이 있는지 확인합니다. 네트워크 경로와 PostgreSQL TLS 인증서의 신뢰 여부도 확인합니다. 앱 큐 출력이 실제 배포 설정과 일치하는지 살펴보고, 앱 큐와 다른 테스트 전용 큐만 사용합니다.
+2. 앱 루트에서 테스트 대상 설정 스크립트를 실행합니다. 스크립트가 리소스 그룹의 PostgreSQL 서버와 DB, 스토리지 계정과 Blob 컨테이너, Service Bus 네임스페이스와 큐를 찾아 표시합니다. 앱 큐는 앱 설정이나 앱 코드에 있는 이름으로 찾고, 테스트 큐는 같은 네임스페이스에서 앱 큐가 아닌 큐가 하나뿐일 때만 고릅니다. 값을 확인하고 승인하면 `azd env set`으로 `AZURE_IT_*` 값을 저장합니다.
+
+   ```bash
+   # zsh/bash
+   ../scripts/set-java-it-targets.sh
+   ```
+
+   ```powershell
+   # PowerShell
+   ../scripts/set-java-it-targets.ps1
+   ```
+
+   Blob 컨테이너를 앱과 함께 쓴다는 경고가 나오면 테스트 데이터에 고유한 이름을 쓰는지 확인합니다. 후보가 없거나 여러 개라서 멈추면 안내된 옵션으로 대상을 지정합니다. 테스트 전용 큐가 없으면 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 검토한 대로 큐를 추가할지 별도로 승인합니다.
+3. 저장한 테스트 대상과 실행 계정을 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 검토한 DB 초기화 안내와 대조합니다. Azure CLI 사용자에게 DB, Blob과 테스트 전용 큐에 필요한 최소한의 데이터 접근 권한이 있는지 확인합니다. 네트워크 경로와 PostgreSQL TLS 인증서의 신뢰 여부도 확인합니다. 저장한 앱 큐가 실제 배포 설정과 일치하는지 살펴보고, 앱 큐와 다른 테스트 전용 큐만 사용합니다.
 
    Azure CLI 사용자 이름이 해당 PostgreSQL DB 사용자 이름과 다르거나 대상, 권한, 비용 또는 데이터 변경 범위가 불분명하면 실행하지 않습니다. 리소스나 권한이 없으면 필요한 범위와 비용을 검토하고 별도 승인을 받습니다. 로그인 상태가 없거나 주체가 다르면 `az login`으로 승인된 사용자 계정에 로그인한 뒤 확인합니다. 서비스 주체의 DB 역할 이름은 추측하지 않습니다.
-3. 앱 루트에서 현재 셸에 맞는 스크립트를 직접 실행합니다. 스크립트가 JDK 25를 선택하고 Azure CLI와 azd에서 대상을 조회합니다. 표시된 구독, 리소스, 사용자와 데이터를 읽고 쓰는 범위를 확인합니다. 앞서 검토한 비용도 확인한 뒤 실행에 명시적으로 동의합니다. CI나 비대화형 환경에서는 실행할 수 없습니다.
+4. 앱 루트에서 현재 셸에 맞는 스크립트를 직접 실행합니다. 스크립트가 JDK 25를 선택하고 Azure CLI와 azd에서 대상을 조회합니다. 표시된 구독, 리소스, 사용자와 데이터를 읽고 쓰는 범위를 확인합니다. 앞서 검토한 비용도 확인한 뒤 실행에 명시적으로 동의합니다. CI나 비대화형 환경에서는 실행할 수 없습니다.
 
    ```bash
    # zsh/bash
@@ -322,7 +345,7 @@ Azure 포털에서 앞서 확인한 리소스 그룹을 열고 web과 worker Con
    ./scripts/run-azure-it.ps1
    ```
 
-4. 종료 코드와 이번 실행의 테스트 보고서에서 DB, Service Bus와 Blob 테스트가 각각 실행되고 성공했는지 확인합니다. 프로필이 없거나 테스트가 실행되지 않았거나 건너뛴 경우는 성공이 아닙니다. 실패 또는 미검증 항목과 생성된 테스트 데이터의 식별자를 기록합니다. 데이터 정리는 범위와 영향을 확인하고 별도로 승인합니다.
+5. 종료 코드와 이번 실행의 테스트 보고서에서 DB, Service Bus와 Blob 테스트가 각각 실행되고 성공했는지 확인합니다. 프로필이 없거나 테스트가 실행되지 않았거나 건너뛴 경우는 성공이 아닙니다. 실패 또는 미검증 항목과 생성된 테스트 데이터의 식별자를 기록합니다. 데이터 정리는 범위와 영향을 확인하고 별도로 승인합니다.
 
 ### End-to-end 테스트 작성과 실행
 

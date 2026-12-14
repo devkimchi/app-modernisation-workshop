@@ -55,7 +55,7 @@ if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($rg)) { throw '리소�
 $rg
 ```
 
-명령이 실패하거나 값이 비어 있으면 중단합니다.
+명령이 실패하거나 값이 비어 있으면 Azure 포털에서 `azd-env-name` 태그가 이번 환경명과 같은 리소스 그룹을 확인합니다. 확인한 이름을 `rg`에 직접 지정하고, 확인할 수 없으면 중단합니다.
 
 ```bash
 az group show --name "$rg" --query "{name:name,id:id,tags:tags}" --output json

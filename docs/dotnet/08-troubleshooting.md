@@ -20,7 +20,7 @@
 | 보호 경로, 심볼릭 링크 또는 junction 오류 | 홈, 파일 시스템 루트, 워크숍 루트와 `docs`, `scripts`, `tests`를 피하고 링크를 거치지 않는 일반 디렉터리를 선택합니다. 자동 삭제로 우회하지 않습니다. |
 | Git fetch, 프록시 또는 인증서 오류 | 회사 프록시와 인증서 체인, 지정된 커밋 SHA에 접근할 수 있는지 확인합니다. TLS 검증을 끄거나 다운로드 대상을 최신 `main`으로 바꾸지 않습니다. |
 | 다운로드 도중 디스크 오류 | 미완료 파일을 확인하고 새 빈 경로로 재시도합니다. `.workshop-download-*`를 다른 실행이 사용하는지 확인하지 않고 일괄 삭제하지 않습니다. |
-| ODBC 버전의 `sqlcmd`가 실행됨 | `sqlcmd "-?"`의 출력에 `Microsoft (R) SQL Server Command Line Tool`이 표시되면 ODBC 버전입니다. winget으로 Go 버전을 설치한 뒤 새 PowerShell 창에서 `Get-Command sqlcmd -All | Select-Object Source`를 실행해 Go 버전의 설치 경로(기본값 `C:/Program Files/SqlCmd`)가 목록에 있는지 확인합니다. DB 초기화 스크립트는 이 목록에서 Go 버전을 찾아 사용하므로 `Path`의 순서를 바꾸거나 기존 ODBC 버전을 삭제하지 않아도 됩니다. |
+| 설치 여부 점검의 `sqlcmd` 항목이 `FAIL` | `Path`에 Go 버전의 `sqlcmd`가 없는 경우입니다. ODBC 버전만 있으면 이 점검을 통과하지 않습니다. `./scripts/install-prerequisites.ps1 -Track dotnet`이나 winget으로 Go 버전을 설치한 뒤 새 PowerShell 창에서 `Get-Command sqlcmd -All | Select-Object Source`를 실행해 Go 버전의 설치 경로(기본값 `C:/Program Files/SqlCmd`)가 목록에 있는지 확인합니다. 점검과 DB 초기화 스크립트는 이 목록에서 Go 버전을 찾아 사용하므로 `Path`의 순서를 바꾸거나 기존 ODBC 버전을 삭제하지 않아도 됩니다. |
 
 점검 종료 코드 `0`은 필수 자동 검사 통과, `1`은 환경 검사 실패, `2`는 인자 오류를 뜻합니다. PowerShell에서는 `$LASTEXITCODE`로 확인합니다. 실제 앱 실행, `linux/amd64` 이미지 빌드와 배포 성공 여부는 별도 실습에서 확인합니다. 다운로드 직전 점검이 실패하면 다운로드하지 않습니다. 준비 절차는 [실습 준비](00-setup.md)를 따릅니다.
 
@@ -34,7 +34,7 @@
 
 - **.NET 10 SDK**: `dotnet --list-sdks`로 정식 10.x SDK가 있는지 확인합니다. 런타임만 설치했거나 미리 보기 SDK만 있으면 점검을 통과하지 않습니다. 업데이트는 설치된 버전이 winget의 최신 정식 10.x보다 낮을 때만 별도 동의를 받아 진행합니다. 다른 메이저 버전의 SDK와 `global.json`은 바꾸지 않지만, 같은 기능 밴드의 이전 패치는 설치 관리자가 교체할 수 있습니다.
 - **PowerShell 업데이트**: 실행 경로, MSI 등록 정보와 winget 출처가 일치하는 정식 PowerShell 7 설치본에만 업데이트를 제안합니다. Store나 ZIP 등 스크립트가 관리 방식을 확인할 수 없는 설치본은 원래 설치 방법으로 업데이트합니다. 업데이트가 예약됐더라도 완료된 것은 아니며, 스크립트는 종료 코드 1로 멈춥니다. 현재 pwsh를 닫은 뒤 업데이트 프로세스의 `PASS` 또는 `FAIL`을 확인하고 새 터미널에서 다시 점검합니다.
-- **Azure CLI, azd, GitHub CLI와 Modernize CLI**: 누락된 도구는 winget으로 설치하며 기존 설치본 업데이트는 원래 설치 관리자를 사용합니다.
+- **Azure CLI, azd, GitHub CLI, Modernize CLI와 Go 버전의 sqlcmd**: 누락된 도구는 winget으로 설치하며 기존 설치본 업데이트는 원래 설치 관리자를 사용합니다.
 
 설치 스크립트는 OS 전체를 업그레이드하거나 자동으로 다시 시작하지 않습니다. 관리자 승인과 winget 약관은 직접 확인합니다.
 

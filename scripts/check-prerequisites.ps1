@@ -183,6 +183,18 @@ function Test-CommonTools {
     Add-Check MANUAL 'azure-access' 'Confirm that the Azure CLI subscription shown above is the workshop target. Check its regions, quotas, and permissions for role assignments and database Entra administrator configuration.'
 }
 
+function Find-WorkshopGoSqlcmd {
+    # The ODBC sqlcmd can appear first in PATH, but only the Go version supports Entra ID default authentication.
+    foreach ($command in @(Get-Command sqlcmd -CommandType Application -All -ErrorAction SilentlyContinue)) {
+        $probe = Invoke-ToolProbe $command.Source @('--version')
+        $version = [regex]::Match($probe.Text, '(?<![\d.])([1-9]\d*\.\d+\.\d+)')
+        if ($probe.Code -eq 0 -and $version.Success) {
+            return [pscustomobject]@{ Path = $command.Source; Version = $version.Groups[1].Value }
+        }
+    }
+    return $null
+}
+
 function Test-DotnetTools {
     try {
         $feature = Get-CimInstance Win32_OptionalFeature -Filter "Name='MSMQ-Server'" -ErrorAction Stop
@@ -230,6 +242,9 @@ function Test-DotnetTools {
         else { Add-Check FAIL localdb 'LocalDB failed to run. Check its installation and permissions.' }
     }
     else { Add-Check FAIL localdb 'Install SQL Server Express LocalDB.' }
+    $sqlcmd = Find-WorkshopGoSqlcmd
+    if ($sqlcmd) { Add-Check PASS sqlcmd "Go sqlcmd $($sqlcmd.Version): $($sqlcmd.Path)" }
+    else { Add-Check FAIL sqlcmd 'The Go version of sqlcmd is required to initialize the Azure SQL database. Install it with the installer or winget install --id Microsoft.Sqlcmd --exact --source winget, then open a new terminal. The ODBC sqlcmd does not pass this check.' }
 }
 
 function Test-JavaTools {

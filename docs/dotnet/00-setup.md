@@ -98,6 +98,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 | [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), [azd](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd) | winget으로 누락된 도구를 설치합니다. 이미 설치된 도구는 원래 사용한 설치 관리자로 직접 업데이트합니다. |
 | [GitHub CLI](https://cli.github.com/) 2.45.0 이상 | winget으로 누락된 도구를 설치합니다. |
 | [Modernize CLI](https://github.com/microsoft/modernize-cli) | winget으로 누락된 도구를 설치합니다. |
+| [sqlcmd](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-download-install) Go 버전 | winget으로 누락된 도구를 설치합니다. 기존 ODBC 버전은 삭제하지 않습니다. |
 
 > [!NOTE]
 >
@@ -120,23 +121,16 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 
 ### sqlcmd 설치
 
-[실습 6: azd로 ACA에 배포하기](06-deploy-aca.md)에서 Azure SQL DB를 초기화할 때는 `sqlcmd`로 접속합니다. `sqlcmd`에는 SQL Server와 함께 설치되는 ODBC 버전과 따로 설치하는 Go 버전이 있습니다. `az login`으로 로그인한 Microsoft Entra 계정으로 비밀번호 없이 접속하려면 이 방식을 지원하는 Go 버전이 필요합니다. 위 설치 스크립트는 `sqlcmd`를 설치하거나 점검하지 않으므로 별도로 준비합니다.
+[실습 6: azd로 ACA에 배포하기](06-deploy-aca.md)에서 Azure SQL DB를 초기화할 때는 `sqlcmd`로 접속합니다. `sqlcmd`에는 SQL Server와 함께 설치되는 ODBC 버전과 따로 설치하는 Go 버전이 있습니다. `az login`으로 로그인한 Microsoft Entra 계정으로 비밀번호 없이 접속하려면 이 방식을 지원하는 Go 버전이 필요합니다.
 
-먼저 다음 명령으로 설치된 `sqlcmd`의 종류를 확인합니다. Go 버전은 `Version: 1.x` 형식의 버전을 표시하고, ODBC 버전은 `Microsoft (R) SQL Server Command Line Tool`을 표시합니다. Go 버전이 표시되면 설치를 건너뜁니다.
-
-```powershell
-# PowerShell
-sqlcmd "-?"
-```
-
-명령을 찾을 수 없거나 ODBC 버전이 표시되면 winget으로 Go 버전을 설치합니다. 기존 ODBC 버전은 삭제되지 않습니다.
+설치 여부 점검의 `sqlcmd` 항목은 `Path`에 있는 `sqlcmd` 중 Go 버전이 있는지 확인합니다. Go 버전이 없으면 위 설치 스크립트가 설치를 제안합니다. 직접 설치하려면 다음 명령을 실행합니다. 기존 ODBC 버전은 삭제되지 않습니다.
 
 ```powershell
 # PowerShell
 winget install --id Microsoft.Sqlcmd --exact --source winget
 ```
 
-새 PowerShell 창을 열고 위 확인 명령을 다시 실행합니다. 계속 ODBC 버전이 표시되면 [문제 해결](08-troubleshooting.md#사전-점검과-다운로드)을 참고합니다.
+새 PowerShell 창의 **워크숍 루트**에서 설치 여부 점검을 다시 실행합니다. `sqlcmd` 항목이 계속 `FAIL`이면 [문제 해결](08-troubleshooting.md#사전-점검과-다운로드)을 참고합니다.
 
 ### 인증과 권한 확인
 

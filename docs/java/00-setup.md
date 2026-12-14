@@ -230,4 +230,4 @@ Copilot app의 **Customize**에서 다음 두 플러그인을 설치합니다. �
 - [ ] Copilot app에 `Azure`와 `justinyoo-skills` 플러그인을 설치했습니다.
 - [ ] 샘플의 `java/pom.xml` 파일이 있는지 확인했습니다.
 
-위 항목을 모두 마쳤다면 다음 단계인 [1. 원본 실행](01-run-locally.md)로 이동합니다.
+위 항목을 모두 마쳤다면 다음 단계인 [1. 원본 실행](01-run-locally.md)으로 이동합니다.

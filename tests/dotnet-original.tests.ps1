@@ -18,7 +18,13 @@ try {
     $AppPath = Join-Path $fixture 'app with spaces & unicode 한글'
     [IO.Directory]::CreateDirectory($AppPath) | Out-Null
     Set-Content (Join-Path $AppPath 'ContosoUniversity.csproj') '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup><TargetFrameworkVersion>v4.8</TargetFrameworkVersion></PropertyGroup></Project>'
-    foreach ($file in @('ContosoUniversity.sln', 'packages.config', 'Web.config')) { Set-Content (Join-Path $AppPath $file) 'fixture' }
+    foreach ($file in @('ContosoUniversity.sln', 'Web.config')) { Set-Content (Join-Path $AppPath $file) 'fixture' }
+    $packagesConfig = '<packages><package id="Microsoft.Bcl.HashCode" version="1.1.1" targetFramework="net482" /></packages>'
+    Set-Content (Join-Path $AppPath 'packages.config') $packagesConfig
+    $hashCodeSource = Join-Path $AppPath 'packages\Microsoft.Bcl.HashCode.1.1.1\lib\net461\Microsoft.Bcl.HashCode.dll'
+    $hashCodeTarget = Join-Path $AppPath 'bin\Microsoft.Bcl.HashCode.dll'
+    [IO.Directory]::CreateDirectory((Split-Path $hashCodeSource -Parent)) | Out-Null
+    Set-Content $hashCodeSource 'restored'
     $originalConfig = Get-Content (Join-Path $AppPath 'Web.config') -Raw
     $env:ProgramFiles = Join-Path $fixture 'program files'
     ${env:ProgramFiles(x86)} = Join-Path $fixture 'program files x86'
@@ -75,6 +81,17 @@ try {
         Assert-True ($script:calls[1].Arguments -contains "/p:VSToolsPath=$(Split-Path (Split-Path $targets -Parent) -Parent)") 'explicit web tools'
         Assert-True ($script:calls[1].Arguments[0] -eq (Join-Path $AppPath 'ContosoUniversity.sln')) 'solution path remains one argument'
         Assert-True ($script:calls[1].Directory -eq $AppPath) 'commands run in actual app directory'
+        Assert-True ((Get-Content -LiteralPath $hashCodeTarget -Raw).Trim() -eq 'restored') 'restored HashCode assembly copied to bin after build'
+        Set-Content $hashCodeTarget 'existing'
+        Assert-True ((Invoke-OriginalMain) -eq 0) 'rebuild succeeds'
+        Assert-True ((Get-Content -LiteralPath $hashCodeTarget -Raw).Trim() -eq 'existing') 'existing HashCode assembly kept'
+        Remove-Item -LiteralPath $hashCodeTarget, $hashCodeSource
+        Assert-True ((Invoke-OriginalMain) -eq 1) 'missing restored HashCode assembly fails closed'
+        Set-Content (Join-Path $AppPath 'packages.config') '<packages />'
+        Assert-True ((Invoke-OriginalMain) -eq 0) 'project without HashCode package builds'
+        Assert-True (-not (Test-Path -LiteralPath $hashCodeTarget)) 'unlisted HashCode assembly never copied'
+        Set-Content (Join-Path $AppPath 'packages.config') $packagesConfig
+        Set-Content $hashCodeSource 'restored'
         $Run=$true
         $script:calls.Clear()
         Assert-True ((Invoke-OriginalMain) -eq 1) 'run requires DB acknowledgement'

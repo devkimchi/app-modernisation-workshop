@@ -71,6 +71,21 @@ function New-OriginalIisConfig {
     $config.Save($OutputPath)
 }
 
+function Copy-OriginalHashCodeAssembly {
+    param([string]$ApplicationPath)
+    # packages.config lists this EF Core dependency, but the original project file has no reference that copies it to bin.
+    [xml]$packages = Get-Content -LiteralPath (Join-Path $ApplicationPath 'packages.config') -Raw
+    $package = @($packages.SelectNodes('/packages/package[@id="Microsoft.Bcl.HashCode"]')) | Select-Object -First 1
+    if ($null -eq $package) { return }
+    $target = Join-Path $ApplicationPath 'bin\Microsoft.Bcl.HashCode.dll'
+    if (Test-Path -LiteralPath $target -PathType Leaf) { return }
+    $source = Join-Path $ApplicationPath "packages\Microsoft.Bcl.HashCode.$($package.GetAttribute('version'))\lib\net461\Microsoft.Bcl.HashCode.dll"
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "The restored Microsoft.Bcl.HashCode assembly is missing: $source" }
+    [IO.Directory]::CreateDirectory((Split-Path $target -Parent)) | Out-Null
+    Copy-Item -LiteralPath $source -Destination $target
+    Write-WorkshopMessage '[INFO] Copied Microsoft.Bcl.HashCode.dll to bin because the original project file does not reference it. Source files were not changed.'
+}
+
 function Invoke-OriginalMain {
     if ($Help) {
         Write-Host 'pwsh -File scripts\run-dotnet-original.ps1 [-AppPath PATH] [-Configuration Debug|Release] [-Run -AllowDatabaseInitialization] [-Port 58801]'
@@ -93,6 +108,7 @@ function Invoke-OriginalMain {
         try {
             Invoke-OriginalTool $tools.MSBuild (@($solution, '/t:Restore', '/p:RestorePackagesConfig=true', "/p:RestoreRepositoryPath=$(Join-Path $path 'packages')", '/nologo') + $properties)
             Invoke-OriginalTool $tools.MSBuild (@($solution, '/t:Build', '/nologo') + $properties)
+            Copy-OriginalHashCodeAssembly $path
             if (-not $Run) { return 0 }
             $iis = Get-WorkshopIisExpress
             $state = Join-Path $path '.vs\workshop'

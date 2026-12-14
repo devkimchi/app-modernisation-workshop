@@ -41,6 +41,10 @@ git status --short
 
 빌드 결과에 `Build succeeded.`가 표시되는지 확인합니다. `[FAIL]` 메시지가 나오면 앱을 실행하지 말고 [문제 해결](08-troubleshooting.md#net-로컬-실행)을 참고해 원인을 해결합니다.
 
+> [!NOTE]
+>
+> 원본 프로젝트 파일에는 `packages.config`에 있는 `Microsoft.Bcl.HashCode`의 참조가 없어 빌드해도 이 어셈블리가 `bin`에 복사되지 않습니다. 스크립트는 빌드를 마친 뒤 복원한 패키지에서 이 어셈블리를 `bin`에 복사하고 `[INFO]` 메시지로 알립니다. 원본 소스는 바꾸지 않습니다.
+
 직접 명령을 실행하는 대신 Copilot app 채팅에 다음과 같이 빌드를 요청해도 됩니다.
 
 ```text

@@ -93,6 +93,7 @@ IIS Express에는 실행 파일과 함께 `AppServer/applicationhost.config` 템
 | `framework-build` 검사 실패 | Visual Studio 2022/2026 또는 Build Tools를 사용할 수 있습니다. `vswhere`로 찾은 설치본의 MSBuild 실행 파일과 `WebApplications/Microsoft.WebApplication.targets`를 확인합니다. Build Tools에는 Web development build tools 워크로드가 필요합니다. IDE를 실행할 필요는 없습니다. |
 | MSB4019 또는 웹 타깃 import 실패 | `dotnet build`가 아니라 원본 실행 스크립트가 호출하는 .NET Framework용 MSBuild를 사용합니다. 스크립트는 해당 설치본의 `VSToolsPath`와 `VisualStudioVersion`을 전달합니다. 프로젝트의 import를 삭제해 우회하지 않습니다. |
 | 패키지 또는 HintPath 누락 | 원본은 `packages.config`를 사용하며 앱 루트의 `packages`를 참조합니다. 원본 실행 스크립트의 복원 단계(`/t:Restore /p:RestorePackagesConfig=true`)가 성공했는지 먼저 확인하고 프록시와 패키지 소스 오류를 해결합니다. |
+| `Microsoft.Bcl.HashCode`를 로드할 수 없음 | 원본 프로젝트 파일에 이 패키지의 참조가 없어 생기는 오류입니다. 원본 실행 스크립트로 다시 빌드하고, 출력에 이 어셈블리를 `bin`에 복사했다는 `[INFO]` 메시지가 있거나 `bin/Microsoft.Bcl.HashCode.dll`이 있는지 확인합니다. 복원한 패키지가 없다는 `[FAIL]`이 나오면 복원 단계의 오류부터 해결합니다. |
 | `-AllowDatabaseInitialization` 오류 | `-Run`에는 이 옵션이 필요합니다. [실습 1: 원본 앱을 로컬에서 실행하기](01-run-locally.md#db-초기화-확인과-앱-실행)에서 DB 대상과 초기화 동작을 확인한 뒤 지정합니다. |
 | IIS Express가 종료되거나 주소에 접속할 수 없음 | 앱을 실행한 터미널의 로그와 종료 코드를 확인합니다. 기본 주소는 `http://localhost:58801/`이며 Visual Studio 프로필의 `https://localhost:44300/`과 다릅니다. 포트가 충돌하면 `-Port`로 다른 포트를 지정하고, 관리자 권한 실행이나 URL ACL, 방화벽 전역 변경으로 우회하지 않습니다. |
 | HTTP 401, 500.19 또는 500.21 오류 | 생성된 구성은 원본 프로젝트처럼 Windows 인증을 켜고 익명 인증을 끕니다. Windows 통합 인증을 지원하는 브라우저를 사용하고, 계정 정보를 묻는 창이 나타나면 현재 Windows 계정으로 로그인합니다. CLR v4 Integrated 풀과 IIS Express의 ASP.NET 모듈 오류를 로그에서 구분합니다. 전역 인증 설정을 바꾸거나 관리자 권한으로 실행하지 않습니다. |

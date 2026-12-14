@@ -67,7 +67,7 @@ function Invoke-ApplyDotnetSnapshot {
             Move-DotnetSnapshotWithRetry $appRoot $backup
         }
         catch {
-            throw "Could not move the dotnet application to dotnet-$Step. Close programs that use the folder, such as Modernize CLI, editors or build servers (dotnet build-server shutdown), and retry. $($_.Exception.Message)"
+            throw "Could not move the dotnet application to dotnet-$Step. Close programs that use the folder, such as Modernize CLI, IIS Express, editors or build servers (dotnet build-server shutdown), and retry. $($_.Exception.Message)"
         }
         try {
             Move-DotnetSnapshotWithRetry $staging $appRoot

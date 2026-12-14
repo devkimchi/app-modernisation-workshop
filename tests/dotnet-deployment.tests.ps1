@@ -61,7 +61,7 @@ function fake-go-sqlcmd {
     $line = "sqlcmd $($args -join ' ')"
     if ($args -contains '--version') { $global:LASTEXITCODE = 0; return 'sqlcmd: 1.8.2' }
     $script:Calls.Add($line)
-    Assert-Deployment (-not $env:AZURE_CLIENT_SECRET -and -not $env:AZURE_CLIENT_ID -and -not $env:AZURE_TENANT_ID) 'environment credentials hidden from sqlcmd'
+    Assert-Deployment (-not (Test-Path Env:AZURE_CLIENT_SECRET) -and -not (Test-Path Env:AZURE_CLIENT_ID) -and -not (Test-Path Env:AZURE_TENANT_ID)) 'environment credentials removed for sqlcmd'
     $global:LASTEXITCODE = if ($script:Case -eq 'sql-failure' -and $line -match 'schema\.sql') { 1 } else { 0 }
 }
 function Invoke-WorkshopDeploymentTool {
@@ -172,6 +172,7 @@ try {
     $env:AZURE_CLIENT_SECRET = 'fixture-secret'
     $env:AZURE_CLIENT_ID = 'fixture-client'
     $env:AZURE_TENANT_ID = 'fixture-tenant'
+    Remove-Item Env:AZURE_USERNAME -ErrorAction SilentlyContinue
     Initialize-DotnetDatabase @{}
     $sqlRuns = Get-SqlcmdCalls
     Assert-Deployment ($sqlRuns.Count -eq 3) 'users, schema and verification SQL run'
@@ -180,6 +181,7 @@ try {
     Assert-Deployment ($sqlRuns[0] -match "-v identity_name=web-identity -v identity_client_id=$clientId -v database_name=school$") 'identity variables passed'
     Assert-Deployment ($sqlRuns[1] -notmatch ' -v ') 'application SQL gets no variables'
     Assert-Deployment ($env:AZURE_CLIENT_SECRET -eq 'fixture-secret' -and $env:AZURE_CLIENT_ID -eq 'fixture-client' -and $env:AZURE_TENANT_ID -eq 'fixture-tenant') 'environment credentials restored'
+    Assert-Deployment (-not (Test-Path Env:AZURE_USERNAME)) 'unset credential variables stay unset'
     Assert-Deployment (@($script:Calls -like 'odbc-sqlcmd *').Count -eq 1) 'ODBC sqlcmd is probed and skipped'
     Reset-Deployment
     $script:Case = 'sql-failure'
@@ -259,7 +261,10 @@ try {
 }
 finally {
     Pop-Location
-    foreach ($name in $credentialNames) { [Environment]::SetEnvironmentVariable($name, $savedCredentials[$name]) }
+    foreach ($name in $credentialNames) {
+        if ($null -eq $savedCredentials[$name]) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
+        else { Set-Item -LiteralPath "Env:$name" -Value $savedCredentials[$name] }
+    }
     Remove-Item -LiteralPath $fixture -Recurse -Force
 }
 Write-Host "PASS: $script:Passed .NET deployment helper assertions (mocked tools only)"

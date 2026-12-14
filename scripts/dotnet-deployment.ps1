@@ -119,7 +119,8 @@ function Initialize-DotnetDatabase {
     $saved = @{}
     foreach ($name in $credentialNames) {
         $saved[$name] = [Environment]::GetEnvironmentVariable($name)
-        [Environment]::SetEnvironmentVariable($name, $null)
+        # PowerShell 7 passes $null to SetEnvironmentVariable as an empty string, so remove the variable instead.
+        Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
     }
     try {
         Invoke-DotnetSqlcmd $sqlcmd $context (Join-Path $PSScriptRoot 'dotnet-db-users.sql') $variables
@@ -127,7 +128,10 @@ function Initialize-DotnetDatabase {
         Invoke-DotnetSqlcmd $sqlcmd $context (Join-Path $PSScriptRoot 'dotnet-db-permissions.sql') $variables
     }
     finally {
-        foreach ($name in $credentialNames) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
+        foreach ($name in $credentialNames) {
+            if ($null -eq $saved[$name]) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
+            else { Set-Item -LiteralPath "Env:$name" -Value $saved[$name] }
+        }
     }
     Write-WorkshopDeploymentMessage PASS 'Database initialization and permission checks completed. Review the printed roles and permissions.'
 }

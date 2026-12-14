@@ -24,6 +24,7 @@
 로컬 이미지 빌드를 위해 Docker Desktop을 실행합니다. 다음 명령의 결과가 `linux`인지 확인합니다.
 
 ```powershell
+# PowerShell
 docker info --format "{{.OSType}}"
 ```
 
@@ -34,6 +35,7 @@ docker info --format "{{.OSType}}"
 DB 초기화에 사용할 `sqlcmd`도 확인합니다. Go 버전이 실행되지 않거나 명령을 찾을 수 없다면 [준비: sqlcmd 설치](00-setup.md#sqlcmd-설치)에 따라 설치한 뒤 진행합니다.
 
 ```powershell
+# PowerShell
 sqlcmd "-?"
 ```
 
@@ -42,6 +44,7 @@ sqlcmd "-?"
 현재 셸에서 Docker를 사용하도록 설정합니다. 설치된 azd가 지원하면 터미널 환경을 자동으로 비대화형으로 판단하는 기능도 해제합니다.
 
 ```powershell
+# PowerShell
 $env:AZD_CONTAINER_RUNTIME = 'docker'
 $env:AZD_NON_INTERACTIVE = 'false'
 ```
@@ -53,6 +56,7 @@ $env:AZD_NON_INTERACTIVE = 'false'
 Azure CLI와 azd의 로그인은 별개입니다. 필요한 경우 참가자가 직접 로그인하고, 로그인 상태와 선택한 구독을 확인합니다.
 
 ```powershell
+# PowerShell
 az login
 azd auth login
 az account show --query "{name:name,id:id}" --output table
@@ -62,6 +66,7 @@ azd auth login --check-status
 앱 배포 환경을 만듭니다. `<...>`를 실제 값으로 바꿉니다(예: `contoso-university`).
 
 ```powershell
+# PowerShell
 azd env new "<개인별-고유-환경명>"
 ```
 
@@ -78,6 +83,7 @@ azd env new "<개인별-고유-환경명>"
 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md)에서 검토한 훅, 구독, 리전, SKU, 권한, 네트워크와 비용을 확인하고 승인합니다. 환경에 구독과 리전이 이미 설정되어 있다면 다음 명령으로 확인합니다. 구독은 앞서 실행한 `az account show`의 결과와 대조합니다. azd는 이미 설정된 값을 다시 묻지 않을 수 있습니다.
 
 ```powershell
+# PowerShell
 azd env get-value AZURE_SUBSCRIPTION_ID
 azd env get-value AZURE_LOCATION
 ```
@@ -85,6 +91,7 @@ azd env get-value AZURE_LOCATION
 값이 설정되지 않았다면 프로비저닝 중 선택을 요청할 수 있습니다. 선택 질문이 반드시 나오는 것은 아닙니다. 승인한 대상이 불분명하면 진행하지 않습니다.
 
 ```powershell
+# PowerShell
 azd provision
 ```
 
@@ -97,6 +104,7 @@ azd provision
 리소스 프로비저닝에 성공했다면 앱 루트에서 리소스 그룹 이름을 읽어 리소스 목록을 확인합니다.
 
 ```powershell
+# PowerShell
 $rg = azd env get-value AZURE_RESOURCE_GROUP
 az resource list --resource-group $rg --query "[].{name:name,type:type}" --output table
 ```
@@ -122,6 +130,7 @@ Azure Portal에서 대상 Azure SQL 서버의 **네트워킹**을 열고 **클�
 먼저 서버의 방화벽 규칙을 확인합니다. 같은 이름의 규칙을 만들면 기존 규칙의 허용 범위가 바뀌므로, 아래 `workshop-client` 규칙이 이미 있다면 다른 이름을 사용합니다.
 
 ```powershell
+# PowerShell
 $rg = azd env get-value AZURE_RESOURCE_GROUP
 $sqlServer = azd env get-value AZURE_SQL_SERVER_NAME
 az sql server firewall-rule list --resource-group $rg --server $sqlServer --output table
@@ -130,6 +139,7 @@ az sql server firewall-rule list --resource-group $rg --server $sqlServer --outp
 `<확인한-공인-IPv4>`를 실제 주소로 바꾸고 방화벽 규칙을 만듭니다. 방화벽 규칙을 만들 권한이 필요합니다. 이 규칙은 IP 하나만 허용하며 Azure 서비스 전체나 모든 IP를 허용하지 않습니다.
 
 ```powershell
+# PowerShell
 $clientIp = "<확인한-공인-IPv4>"
 az sql server firewall-rule create --resource-group $rg --server $sqlServer --name workshop-client --start-ip-address $clientIp --end-ip-address $clientIp
 ```
@@ -139,6 +149,7 @@ az sql server firewall-rule create --resource-group $rg --server $sqlServer --na
 > 터미널에서 [ipify](https://www.ipify.org)의 API로 공인 IPv4 주소를 확인할 수도 있습니다. **Microsoft나 Azure가 운영하지 않는 외부 서비스**이며, 조회 시 공인 IP와 요청 정보가 해당 서비스에 전달됩니다. 조직의 외부 서비스 사용 정책을 확인한 뒤 필요한 경우에만 사용하세요.
 >
 > ```powershell
+> # PowerShell
 > $clientIp = (Invoke-RestMethod -Uri "https://api.ipify.org" -TimeoutSec 10).Trim()
 > ```
 >
@@ -151,6 +162,7 @@ az sql server firewall-rule create --resource-group $rg --server $sqlServer --na
 > **다른 구독의 Azure 서비스에도 네트워크 접근을 허용하는 범위**를 확인하고 승인한 경우에만 실행합니다.
 >
 > ```powershell
+> # PowerShell
 > az sql server firewall-rule create --resource-group $rg --server $sqlServer --name AllowAllWindowsAzureIps --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0
 > ```
 >
@@ -171,6 +183,7 @@ az sql server firewall-rule create --resource-group $rg --server $sqlServer --na
 초기화 전에 서버, DB, 웹 앱의 관리 ID 이름과 서버의 Entra 관리자를 조회해 승인한 대상과 대조합니다. 조회에 실패하거나 값이 비어 있으면 중단합니다.
 
 ```powershell
+# PowerShell
 $rg = azd env get-value AZURE_RESOURCE_GROUP
 $sqlServer = azd env get-value AZURE_SQL_SERVER_NAME
 $sqlDatabase = azd env get-value AZURE_SQL_DATABASE_NAME
@@ -191,6 +204,7 @@ az ad signed-in-user show --query "{name:userPrincipalName,objectId:id}" --outpu
 다음 명령으로 웹 앱 관리 ID의 DB 사용자가 만들어졌는지 확인합니다. `type_desc`가 `EXTERNAL_USER`인 행에 `$webIdentity`와 같은 이름이 있어야 합니다.
 
 ```powershell
+# PowerShell
 $sqlFqdn = az sql server show --resource-group $rg --name $sqlServer --query fullyQualifiedDomainName --output tsv
 sqlcmd -S $sqlFqdn -d $sqlDatabase --authentication-method ActiveDirectoryDefault -Q "SELECT name, type_desc FROM sys.database_principals WHERE type IN ('E', 'X')"
 ```
@@ -204,6 +218,7 @@ sqlcmd -S $sqlFqdn -d $sqlDatabase --authentication-method ActiveDirectoryDefaul
 앱 루트에서 웹 앱의 배포용 컨테이너 이미지를 Docker로 빌드합니다.
 
 ```powershell
+# PowerShell
 azd package
 ```
 
@@ -214,12 +229,14 @@ azd package
 앱 루트에서 이미지를 게시하고 Azure Container Apps에 배포합니다.
 
 ```powershell
+# PowerShell
 azd deploy
 ```
 
 `azd deploy`는 이미지를 다시 빌드할 수 있습니다. 패키징 후 소스를 바꾸지 않고 실제 배포된 이미지의 태그와 다이제스트를 기록합니다. 이미지 게시와 앱 업데이트가 성공했는지 확인한 뒤 결과를 조회합니다.
 
 ```powershell
+# PowerShell
 azd show
 ```
 
@@ -234,6 +251,7 @@ Azure 포털에서 앞서 확인한 리소스 그룹을 열고 웹 앱의 Contai
 터미널에서는 다음 명령으로 최신 수정 버전의 준비 상태와 수신 설정, 최근 시스템 로그 20줄과 웹 앱의 HTTP 응답을 확인합니다.
 
 ```powershell
+# PowerShell
 $rg = azd env get-value AZURE_RESOURCE_GROUP
 $app = azd env get-value AZURE_WEB_APP_NAME
 az containerapp show --resource-group $rg --name $app --query "{state:properties.provisioningState,latest:properties.latestRevisionName,ready:properties.latestReadyRevisionName,external:properties.configuration.ingress.external,targetPort:properties.configuration.ingress.targetPort,fqdn:properties.configuration.ingress.fqdn}" --output json
@@ -256,6 +274,7 @@ az containerapp logs show --resource-group $rg --name $app --type system --tail 
 3. 앱 루트에서 스크립트를 직접 실행합니다. 스크립트가 Azure CLI와 azd에서 대상을 조회합니다. 표시된 구독, 리소스, 사용자와 데이터를 읽고 쓰는 범위를 확인합니다. 앞서 검토한 비용도 확인한 뒤 실행에 명시적으로 동의합니다. CI나 비대화형 환경에서는 실행할 수 없습니다.
 
    ```powershell
+   # PowerShell
    ./scripts/run-azure-it.ps1
    ```
 

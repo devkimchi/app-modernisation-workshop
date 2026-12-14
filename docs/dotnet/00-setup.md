@@ -20,6 +20,7 @@
 3. 저장소를 만든 뒤 GitHub CLI(`gh`)를 사용할 수 있는 터미널에서 복제합니다. 아래 값을 실제 계정과 저장소 이름으로 바꾸세요(예: `octocat/app-modernisation-workshop`).
 
 ```powershell
+# PowerShell
 gh repo clone "<본인-계정>/<저장소-이름>"
 cd "<저장소-이름>"
 ```
@@ -42,12 +43,14 @@ cd "<저장소-이름>"
 첫 스크립트를 실행하기 전에 PowerShell 실행 정책을 확인합니다.
 
 ```powershell
+# PowerShell
 Get-ExecutionPolicy
 ```
 
 `Restricted`이면 다음 명령을 실행해 **현재 PowerShell 창에서만** 실행 정책을 변경합니다.
 
 ```powershell
+# PowerShell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 ```
 
@@ -60,6 +63,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 **워크숍 루트**에서 다음 명령을 실행합니다.
 
 ```powershell
+# PowerShell
 ./scripts/check-prerequisites.ps1 -Track dotnet
 ```
 
@@ -78,6 +82,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 누락된 도구를 설치하고 필요한 도구를 업데이트합니다. **각 항목에서 `y`를 입력해 승인한 도구만** 업데이트하며, 이미 최신 버전인 도구는 묻지 않고 건너뜁니다. 누락된 도구만 설치하려면 `-Update`를 생략합니다.
 
 ```powershell
+# PowerShell
 ./scripts/install-prerequisites.ps1 -Track dotnet -Update
 ```
 
@@ -120,12 +125,14 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 먼저 다음 명령으로 설치된 `sqlcmd`의 종류를 확인합니다. Go 버전은 `Version: 1.x` 형식의 버전을 표시하고, ODBC 버전은 `Microsoft (R) SQL Server Command Line Tool`을 표시합니다. Go 버전이 표시되면 설치를 건너뜁니다.
 
 ```powershell
+# PowerShell
 sqlcmd "-?"
 ```
 
 명령을 찾을 수 없거나 ODBC 버전이 표시되면 winget으로 Go 버전을 설치합니다. 기존 ODBC 버전은 삭제되지 않습니다.
 
 ```powershell
+# PowerShell
 winget install --id Microsoft.Sqlcmd --exact --source winget
 ```
 
@@ -136,6 +143,7 @@ winget install --id Microsoft.Sqlcmd --exact --source winget
 워크숍 루트의 터미널에서 다음 명령을 차례로 실행하고, 각 서비스에서 실습에 사용할 계정으로 로그인합니다.
 
 ```powershell
+# PowerShell
 az login
 azd auth login
 gh auth login
@@ -148,6 +156,7 @@ gh auth login
 다음 명령으로 선택한 Azure 구독과 각 도구의 로그인 상태를 확인합니다.
 
 ```powershell
+# PowerShell
 az account show
 azd auth login --check-status
 gh auth status
@@ -158,6 +167,7 @@ gh auth status
 같은 터미널에서 다음 명령으로 설치 여부와 버전을 확인하고 Modernize CLI의 주요 명령을 살펴봅니다.
 
 ```powershell
+# PowerShell
 gh --version
 modernize --version
 modernize assess --help
@@ -185,6 +195,7 @@ Copilot app의 **Customize**에서 다음 두 플러그인을 설치합니다. �
 같은 **워크숍 루트**에서 실행합니다. 다운로드 대상인 `dotnet` 폴더는 없거나 비어 있어야 합니다.
 
 ```powershell
+# PowerShell
 ./scripts/download-sample.ps1 -Track dotnet
 ```
 

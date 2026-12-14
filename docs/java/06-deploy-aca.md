@@ -37,6 +37,7 @@ psql --version
 현재 셸에서 Docker Engine을 사용하도록 설정합니다. 설치된 azd가 지원하면 터미널 환경을 자동으로 비대화형으로 판단하는 기능도 해제합니다.
 
 ```bash
+# zsh/bash
 export AZD_CONTAINER_RUNTIME=docker
 export AZD_NON_INTERACTIVE=false
 ```
@@ -95,6 +96,7 @@ azd provision
 리소스 프로비저닝에 성공했다면 앱 루트에서 리소스 그룹 이름을 읽어 리소스 목록을 확인합니다.
 
 ```bash
+# zsh/bash
 rg=$(azd env get-value AZURE_RESOURCE_GROUP)
 az resource list --resource-group "$rg" --query "[].{name:name,type:type}" --output table
 ```
@@ -140,6 +142,7 @@ $clientIp = "<확인한-공인-IPv4>"
 > 터미널에서 [ipify](https://www.ipify.org)의 API로 공인 IPv4 주소를 확인할 수도 있습니다. **Microsoft나 Azure가 운영하지 않는 외부 서비스**이며, 조회 시 공인 IP와 요청 정보가 해당 서비스에 전달됩니다. 조직의 외부 서비스 사용 정책을 확인한 뒤 필요한 경우에만 사용하세요.
 >
 > ```bash
+> # zsh/bash
 > clientIp=$(curl -4 --fail --silent --show-error --max-time 10 https://api.ipify.org)
 > ```
 >

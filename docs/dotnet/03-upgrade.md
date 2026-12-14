@@ -26,6 +26,7 @@
 앱 루트에서 Git 상태를 확인하고 실행 직전의 커밋 ID를 저장한 뒤 Modernize CLI를 실행합니다. 계획의 첫 단계인 .NET Framework 4.8 기준 테스트부터 시작합니다.
 
 ```powershell
+# PowerShell
 git status --short
 $before = git rev-parse HEAD
 modernize
@@ -55,6 +56,7 @@ modernize
 업그레이드 결과를 검증하려면 앱 루트에서 아래 명령을 실행합니다. 원본 앱 루트에는 솔루션과 프로젝트 파일이 함께 있으므로 빌드할 솔루션 파일을 지정합니다. `<솔루션-파일>`은 실제 파일 이름으로 바꿉니다(예: `ContosoUniversity.sln` 또는 `ContosoUniversity.slnx`).
 
 ```powershell
+# PowerShell
 dotnet --version
 dotnet build "<솔루션-파일>"
 ```
@@ -64,6 +66,7 @@ dotnet build "<솔루션-파일>"
 아래 명령은 앱을 실행하지 않고, 외부 서비스를 모의 객체로 대체한 테스트로 동작을 검증합니다.
 
 ```powershell
+# PowerShell
 dotnet test "<솔루션-파일>"
 ```
 
@@ -76,6 +79,7 @@ dotnet test "<솔루션-파일>"
 앱 루트에서 `$before` 이후 생성된 커밋과 아직 커밋하지 않은 변경을 확인합니다. Modernize가 이미 커밋한 변경은 다시 스테이징할 필요가 없습니다. 커밋할 변경이 남아 있다면 `<검토한-파일-경로>`를 실제 경로로 바꿔 해당 파일만 추가합니다. 스테이징된 내용을 검토하고, 남은 변경이 없으면 이 단계를 건너뜁니다.
 
 ```powershell
+# PowerShell
 git status --short
 git log --oneline "$before..HEAD"
 git diff "$before"
@@ -88,6 +92,7 @@ git diff --cached
 검토한 변경만 포함됐고 비밀정보나 불필요한 파일이 없을 때 커밋합니다.
 
 ```powershell
+# PowerShell
 git commit -m "Modernize: upgrade .NET application"
 ```
 

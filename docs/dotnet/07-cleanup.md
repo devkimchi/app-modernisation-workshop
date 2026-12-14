@@ -21,28 +21,33 @@ Copilot app 터미널의 **앱 루트**에서 PowerShell 7로 실행합니다.
 각 명령을 실행한 뒤 성공 여부와 출력을 확인하고 다음 단계로 진행합니다. `<이번-실습-환경명>`은 실제 환경명으로 바꿉니다(예: `contoso-university`).
 
 ```powershell
+# PowerShell
 azd env list
 ```
 
 이번 실습 환경이 없거나 명령이 실패하면 다른 환경을 대신 선택하지 않습니다. 리소스를 만들지 않았다면 Azure 정리를 건너뛰고 로컬 정리로 이동합니다. 프로비저닝에 실패해 리소스가 남았을 가능성이 있다면 Azure 포털에서 환경명, 태그와 활동 로그를 대조해 찾습니다.
 
 ```powershell
+# PowerShell
 azd env select "<이번-실습-환경명>"
 ```
 
 선택이 실패하거나 대상이 불분명하면 중단합니다. 이전에 선택된 환경을 대신 사용하지 않습니다. 선택한 환경의 구독 ID와 Azure CLI 구독 ID를 각각 확인합니다.
 
 ```powershell
+# PowerShell
 azd env get-value AZURE_SUBSCRIPTION_ID
 ```
 
 ```powershell
+# PowerShell
 az account show --query "{name:name,id:id}" --output table
 ```
 
 두 구독 중 하나라도 승인한 본인 실습 구독과 다르거나 값을 확인하지 못하면 중단합니다. 다음 명령으로 리소스 그룹을 확인합니다.
 
 ```powershell
+# PowerShell
 $rg = azd env get-value AZURE_RESOURCE_GROUP
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($rg)) { throw '리소스 그룹을 확인하지 못했습니다. Azure 정리를 중단하세요.' }
 $rg
@@ -51,6 +56,7 @@ $rg
 명령이 실패하거나 값이 비어 있으면 중단합니다.
 
 ```powershell
+# PowerShell
 az group show --name $rg --query "{name:name,id:id,tags:tags}" --output json
 az resource list --resource-group $rg --query "[].{name:name,type:type}" --output table
 ```
@@ -58,6 +64,7 @@ az resource list --resource-group $rg --query "[].{name:name,type:type}" --outpu
 위 명령이 모두 성공하면 구독, 리소스 그룹과 리소스가 삭제를 승인한 본인 실습 대상인지 확인합니다. 공유 리소스, 다른 환경 또는 기존 서비스가 포함되어 있으면 실행하지 않습니다. 확인을 마친 경우에만 다음 명령을 실행하고, 삭제 확인 메시지를 읽고 직접 승인합니다.
 
 ```powershell
+# PowerShell
 azd down
 ```
 
@@ -68,6 +75,7 @@ azd down
 삭제가 끝난 후 리소스 그룹을 확인합니다.
 
 ```powershell
+# PowerShell
 az group exists --name $rg
 ```
 
@@ -82,6 +90,7 @@ Modernize CLI가 실행 중이면 해당 작업을 정상 종료하고 마지막
 터미널을 닫아 프로세스가 남아 있더라도 프로세스 이름으로 모든 IIS Express나 `dotnet` 프로세스를 한꺼번에 종료하지 않습니다. 다음 명령으로 명령줄에 이번 앱의 `.vs/workshop/applicationhost-<고유값>.config` 경로가 있는 프로세스를 찾고, 확인한 PID에만 `Stop-Process -Id <PID>`를 사용합니다.
 
 ```powershell
+# PowerShell
 Get-CimInstance Win32_Process -Filter "Name='iisexpress.exe'" | Select-Object ProcessId, ExecutablePath, CommandLine
 ```
 
@@ -92,6 +101,7 @@ LocalDB 인스턴스와 MSMQ 서비스는 다른 프로젝트에서도 사용할
 `azd package`와 `azd deploy`로 만든 로컬 이미지는 다음 명령으로 확인합니다. 이름과 생성 시점으로 이번 실습에서 만든 이미지인지 확인한 뒤 `docker image rm <이미지-ID>`로 하나씩 삭제합니다. 다른 엔진을 사용했다면 [문제 해결의 정리 안내](08-troubleshooting.md#대체-엔진-설정)를 따릅니다.
 
 ```powershell
+# PowerShell
 docker image ls
 ```
 

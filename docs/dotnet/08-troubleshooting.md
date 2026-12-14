@@ -54,6 +54,7 @@
 로그인 누락, 권한 부족과 네트워크 문제를 먼저 구분합니다. Azure CLI와 azd 인증은 별개입니다. 필요한 로그인, 구독 변경과 확장 설치는 각각 승인한 뒤 직접 실행합니다.
 
 ```powershell
+# PowerShell
 az login
 az account list --output table
 az account set --subscription "<본인-구독-ID>"
@@ -66,6 +67,7 @@ azd auth login --check-status
 공급자 등록에 실패하면 대상 구독과 등록 권한을 확인합니다. 오류 메시지에 표시된 미등록 공급자만 등록합니다. 이 작업은 구독 설정을 변경하며, `--wait`로 등록 완료를 기다리는 데 시간이 걸릴 수 있습니다.
 
 ```powershell
+# PowerShell
 az provider register --namespace "<미등록-공급자>" --wait
 az provider show --namespace "<미등록-공급자>" --query registrationState --output tsv
 ```
@@ -142,6 +144,7 @@ IIS Express에는 실행 파일과 함께 `AppServer/applicationhost.config` 템
 **워크숍 루트**에서 실행합니다. 환경 변수는 실습할 터미널마다 설정합니다.
 
 ```powershell
+# PowerShell
 $env:AZD_CONTAINER_RUNTIME = 'podman'
 ./scripts/check-prerequisites.ps1 -Track dotnet -ContainerEngine podman
 ./scripts/install-prerequisites.ps1 -Track dotnet -ContainerEngine podman

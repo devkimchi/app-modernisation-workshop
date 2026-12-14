@@ -65,12 +65,14 @@ VM은 Entra ID 로그인과 Managed Identity를 사용하지 않습니다. 배�
 1. 다음 명령을 실행하고 필요한 항목에 동의합니다.
 
    ```powershell
+   # PowerShell
    & "$HOME/scripts/install-vm-tools.ps1"
    ```
 
    기본적으로 항목마다 동의를 받습니다. `-Yes` 스위치를 추가하면 도구 설치, 약관 수락(WinGet 패키지 및 원본 약관 포함), 설정 변경(nvm 설정 및 Node.js 활성화 포함)에 일괄 동의합니다.
 
    ```powershell
+   # PowerShell
    & "$HOME/scripts/install-vm-tools.ps1" -Yes
    ```
 

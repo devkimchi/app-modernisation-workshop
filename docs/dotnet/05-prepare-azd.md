@@ -20,6 +20,7 @@
 [실습 4: Azure 서비스로 의존성 이전하기](04-migrate-azure-services.md)에서 Azure 연동 코드와 테스트를 검토하고 필요한 수정을 마칩니다. 같은 Copilot app 터미널의 **앱 루트**를 계속 사용합니다. [실습 3: .NET 10으로 업그레이드하기](03-upgrade.md)에서 기록한 `$before`를 기준으로 Modernize가 자동 커밋한 내용과 아직 커밋하지 않은 변경을 함께 확인합니다.
 
 ```powershell
+# PowerShell
 git status --short
 git log --oneline "$before..HEAD"
 git diff "$before..HEAD"

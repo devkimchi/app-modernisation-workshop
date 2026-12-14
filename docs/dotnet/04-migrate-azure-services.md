@@ -57,6 +57,7 @@ Azure 연동 코드와 테스트를 검토해 줘. 파일을 변경하거나 명
 - [ ] 앱 루트에서 [실습 3: .NET 10으로 업그레이드하기](03-upgrade.md) 이후의 변경을 확인합니다. `git diff`에서 앱 외부 파일, 불필요한 생성물이나 비밀정보가 포함되지 않았는지 살핍니다.
 
     ```powershell
+    # PowerShell
     git status --short
     git log --oneline "$before..HEAD"
     git diff "$before"

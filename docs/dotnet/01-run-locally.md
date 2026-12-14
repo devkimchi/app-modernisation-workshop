@@ -11,18 +11,21 @@
 앞 단계에서 사용한 Copilot app 세션의 터미널에서 **앱 루트**(`dotnet` 디렉토리)로 이동합니다.
 
 ```powershell
+# PowerShell
 cd dotnet
 ```
 
 앱 루트에 `ContosoUniversity.sln`, `ContosoUniversity.csproj`, `packages.config`, `Web.config`가 있는지 확인합니다.
 
 ```powershell
+# PowerShell
 dir
 ```
 
 현재 Git 브랜치와 파일 변경 사항을 확인합니다.
 
 ```powershell
+# PowerShell
 git branch --show-current
 git status --short
 ```
@@ -32,6 +35,7 @@ git status --short
 워크숍의 원본 실행 스크립트로 NuGet 패키지를 복원하고 원본 앱을 빌드합니다. 스크립트는 `vswhere`로 Visual Studio 또는 Build Tools의 MSBuild와 웹 빌드 도구를 찾아 사용합니다. 원본 코드와 대상 프레임워크는 바꾸지 않습니다.
 
 ```powershell
+# PowerShell
 ../scripts/run-dotnet-original.ps1
 ```
 
@@ -57,6 +61,7 @@ git status --short
 앱을 실행하기 전에 연결 대상과 초기화 코드를 확인합니다.
 
 ```powershell
+# PowerShell
 Select-String -Path ./Web.config -Pattern 'connectionString|NotificationQueuePath'
 Get-Content ./Data/DbInitializer.cs -TotalCount 20
 ```
@@ -64,6 +69,7 @@ Get-Content ./Data/DbInitializer.cs -TotalCount 20
 LocalDB 인스턴스와 MSMQ 서비스 상태를 확인합니다. MSMQ 서비스는 `Running` 상태여야 합니다.
 
 ```powershell
+# PowerShell
 SqlLocalDB.exe info MSSQLLocalDB
 Get-Service MSMQ
 ```
@@ -75,6 +81,7 @@ Get-Service MSMQ
 DB 대상과 초기화 동작을 확인했다면 IIS Express로 앱을 실행합니다. `-AllowDatabaseInitialization`은 위 내용을 확인했다는 표시이며, 이 옵션이 없으면 스크립트가 앱을 실행하지 않습니다.
 
 ```powershell
+# PowerShell
 ../scripts/run-dotnet-original.ps1 -Run -AllowDatabaseInitialization
 ```
 
@@ -106,12 +113,14 @@ IIS Express를 실행한 터미널에서 `Q`를 입력하거나 `Ctrl+C`를 눌�
 개인 실습용으로 복제한 저장소에 원본 앱의 상태를 커밋으로 남깁니다. 기존 `.gitignore` 규칙을 유지하고 빌드 결과물과 비밀정보를 커밋 대상에서 제외합니다. 원본 앱의 `.gitignore`는 `bin/`, `obj/`, `packages/`, `.vs/`와 업로드한 파일을 이미 제외하므로, 이후 실습에서 생기는 파일의 규칙만 추가합니다.
 
 ```powershell
+# PowerShell
 Add-Content ./.gitignore "`n.azure/`nTestResults/`n.env`n.env.*"
 ```
 
 앱 루트에서 `git add .`를 실행한 뒤 커밋에 포함될 변경 사항을 모두 검토합니다.
 
 ```powershell
+# PowerShell
 git status --short
 git add .
 git diff --cached --stat
@@ -121,12 +130,14 @@ git diff --cached
 업로드한 파일, 로그, 토큰이나 비밀정보가 담긴 연결 설정은 커밋 대상에서 제외합니다. 다시 검토해 문제가 없을 때만 커밋합니다.
 
 ```powershell
+# PowerShell
 git commit -m "Baseline: verified .NET Framework sample"
 ```
 
 Git 커밋 작성자 정보가 설정되어 있지 않다면 이 저장소에서만 사용할 이름과 이메일을 설정한 뒤 다시 커밋합니다.
 
 ```powershell
+# PowerShell
 git config user.name "Your Name"
 git config user.email "you@example.com"
 ```

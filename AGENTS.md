@@ -55,7 +55,7 @@ README는 참가자 안내에 집중하고, 유지보수와 개발자용 테스�
 - Bash와 PowerShell에 같은 기능이 있다면 양쪽에 미치는 영향을 확인하되 운영체제별 차이는 유지하세요.
 - Java의 빌드와 실행에는 Windows에서 PowerShell 7을, macOS와 Linux에서 Bash를 사용합니다. macOS와 Linux의 대화형 터미널은 Bash 또는 Zsh를 사용합니다.
 - `.sh`는 Bash 3.2(macOS 기본)와 Bash 5에서 동일하게 동작해야 합니다. 외부 명령은 BSD와 GNU 모두에서 지원하는 옵션만 사용하세요. `use-java.sh`는 Bash와 Zsh에서 source할 수 있어야 합니다.
-- 참가자 문서는 스크립트를 직접 실행하는 형식으로 쓰세요. 직접 실행하는 `.sh`는 Git 모드 `100755`와 `#!/usr/bin/env bash`를, source 전용 `.sh`는 `100644`를 유지하세요. 복사할 Bash/Zsh 명령 블록에는 주석 줄을 넣지 말고 glob 문자가 있는 인자는 따옴표로 감싸세요.
+- 참가자 문서는 스크립트를 직접 실행하는 형식으로 쓰세요. 직접 실행하는 `.sh`는 Git 모드 `100755`와 `#!/usr/bin/env bash`를, source 전용 `.sh`는 `100644`를 유지하세요. 셸마다 다른 명령 블록은 블록 안 첫 줄에 `# zsh/bash` 또는 `# PowerShell`을 표기하고, 그 밖의 주석 줄은 넣지 마세요. 두 셸에서 똑같이 실행하는 명령 블록에는 표기하지 않습니다. .NET 트랙처럼 PowerShell만 쓰는 문서의 명령 블록에는 `# PowerShell`을 표기하세요. Bash/Zsh 명령에서 glob 문자가 있는 인자는 따옴표로 감싸세요.
 - Windows 실행 정책은 현재 창의 `Process` 범위 `RemoteSigned`만 안내하고 시스템과 사용자 범위는 바꾸지 마세요. 조직 정책으로 제한되면 관리자에게 문의하도록 안내하세요.
 - .NET Framework 원본의 빌드와 실행 환경은 Windows입니다. Visual Studio IDE 실행을 필수로 만들지 말고 기존 MSBuild/IIS Express 스크립트를 활용하세요.
 - 기존 옵션, 출력 상태(`PASS`, `FAIL`, `WARN`, `MANUAL`, `INFO`)와 종료 코드의 의미를 유지하세요. 오류를 숨기거나 성공으로 처리하지 마세요.

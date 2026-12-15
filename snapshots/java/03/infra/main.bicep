@@ -1,269 +1,206 @@
 targetScope = 'resourceGroup'
 
-@minLength(1)
-@maxLength(64)
-@description('Name of the azd-style environment (used to derive a unique resource token). Lowercase alphanumeric and hyphens only.')
+@description('Base name used to derive resource names.')
+@minLength(3)
+@maxLength(16)
 param environmentName string
 
-@description('Primary location for all resources.')
-@allowed([
-  'centralus'
-  'swedencentral'
-  'southeastasia'
-  'westus3'
-  'westcentralus'
-])
-param location string = 'centralus'
+param location string = resourceGroup().location
 
-@description('Microsoft Entra (Azure AD) principal name (e.g. UPN or group display name) of the one-time DATABASE OPERATOR allowed to connect as the PostgreSQL Entra admin and run the reviewable schema-initialization script in infra/database/init.sql. This operator is intentionally distinct from the web/worker workload managed identities created by this template and must never be used by the running application.')
-param dbOperatorPrincipalName string
+@description('userAssigned: separate user-assigned managed identities for web and worker (default). systemAssigned: system-assigned identities.')
+@allowed(['userAssigned', 'systemAssigned'])
+param identityMode string = 'userAssigned'
 
-@description('Microsoft Entra object ID of the database operator principal above.')
-param dbOperatorObjectId string
+@description('Container images. Placeholder default is replaced when the app images are built and pushed to ACR.')
+param webImage string = 'mcr.microsoft.com/k8se/quickstart:latest'
+param workerImage string = 'mcr.microsoft.com/k8se/quickstart:latest'
 
-@description('Principal type of the database operator principal above.')
-@allowed([
-  'User'
-  'Group'
-  'ServicePrincipal'
-])
-param dbOperatorPrincipalType string = 'User'
+@description('Entra principal (user/group/service principal) set as PostgreSQL administrator, used by the workshop scripts to create DB users.')
+param postgresEntraAdminObjectId string
+param postgresEntraAdminName string
+@allowed(['User', 'Group', 'ServicePrincipal'])
+param postgresEntraAdminType string = 'User'
 
-@description('Common tags applied to all resources.')
-param tags object = {
-  'azd-env-name': environmentName
+param databaseName string = 'assets_manager'
+param storageContainerName string = 'images'
+param queueName string = 'image-processing'
+@description('Max delivery count before a message is dead-lettered.')
+param maxDeliveryCount int = 5
+
+var token = toLower(uniqueString(subscription().id, resourceGroup().id, environmentName))
+var prefix = toLower(environmentName)
+var tags = { 'azd-env-name': environmentName }
+var webName = 'ca-${prefix}-web'
+var workerName = 'ca-${prefix}-worker'
+
+module monitoring 'modules/monitoring.bicep' = {
+  name: 'monitoring'
+  params: { name: 'log-${prefix}-${token}', location: location, tags: tags }
 }
 
-// uniqueString-based resource token, per IaC rules (resourceGroup scope variant).
-var resourceToken = uniqueString(subscription().id, resourceGroup().id, location, environmentName)
+module registry 'modules/registry.bicep' = {
+  name: 'registry'
+  params: { name: 'acr${take(replace(prefix, '-', ''), 12)}${take(token, 8)}', location: location, tags: tags }
+}
 
-// Resource names follow az{resourcePrefix<=3 chars}{resourceToken} convention.
-var webIdentityName = 'idw${resourceToken}'
-var workerIdentityName = 'ido${resourceToken}'
-var registryName = 'acr${resourceToken}'
-var logAnalyticsName = 'log${resourceToken}'
-var containerAppsEnvName = 'cae${resourceToken}'
-var webContainerAppName = 'caw${resourceToken}'
-var workerContainerAppName = 'cao${resourceToken}'
-var postgresServerName = 'pg${resourceToken}'
-var serviceBusNamespaceName = 'sb${resourceToken}'
-// Storage account names: lowercase alphanumeric only, <= 24 chars total.
-var storageAccountName = take('st${resourceToken}', 24)
-
-var postgresDatabaseName = 'assets_manager'
-var serviceBusQueueName = 'image-processing'
-var blobContainerName = 'assets'
-
-// ---------------------------------------------------------------------------
-// Identity: one user-assigned managed identity per workload (web, worker), so
-// each can be granted strictly least-privilege, distinct RBAC role assignments
-// instead of sharing a single identity with the union of both apps' permissions.
-// ---------------------------------------------------------------------------
-module webIdentity 'modules/identity.bicep' = {
-  name: 'webIdentity'
+module servicebus 'modules/servicebus.bicep' = {
+  name: 'servicebus'
   params: {
+    name: 'sb-${prefix}-${token}'
     location: location
-    identityName: webIdentityName
     tags: tags
+    queueName: queueName
+    maxDeliveryCount: maxDeliveryCount
   }
 }
 
-module workerIdentity 'modules/identity.bicep' = {
-  name: 'workerIdentity'
-  params: {
-    location: location
-    identityName: workerIdentityName
-    tags: tags
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Container Registry + AcrPull role assignments (ARM/control-plane role, kept
-// distinct from the PostgreSQL database-level principal grants below).
-// ---------------------------------------------------------------------------
-module containerRegistry 'modules/containerregistry.bicep' = {
-  name: 'containerRegistry'
-  params: {
-    location: location
-    registryName: registryName
-    workloadIdentityPrincipalIds: [
-      webIdentity.outputs.principalId
-      workerIdentity.outputs.principalId
-    ]
-    tags: tags
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Log Analytics + Container Apps environment
-// ---------------------------------------------------------------------------
-module logAnalytics 'modules/loganalytics.bicep' = {
-  name: 'logAnalytics'
-  params: {
-    location: location
-    workspaceName: logAnalyticsName
-    tags: tags
-  }
-}
-
-module containerAppsEnvironment 'modules/containerappenv.bicep' = {
-  name: 'containerAppsEnvironment'
-  params: {
-    location: location
-    environmentName: containerAppsEnvName
-    logAnalyticsCustomerId: logAnalytics.outputs.customerId
-    logAnalyticsSharedKey: logAnalytics.outputs.sharedKey
-    tags: tags
-  }
-}
-
-// ---------------------------------------------------------------------------
-// PostgreSQL Flexible Server: Entra-only auth (no password auth at all). ARM
-// roles granted on this resource (none needed beyond deployment) are entirely
-// separate from the database-level grants made by the reviewable
-// infra/database/init.sql script, which the operator below executes manually.
-// ---------------------------------------------------------------------------
-module postgresql 'modules/postgresql.bicep' = {
-  name: 'postgresql'
-  params: {
-    location: location
-    serverName: postgresServerName
-    databaseName: postgresDatabaseName
-    entraAdminPrincipalName: dbOperatorPrincipalName
-    entraAdminObjectId: dbOperatorObjectId
-    entraAdminPrincipalType: dbOperatorPrincipalType
-    tags: tags
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Service Bus namespace + queue, least-privilege Data Sender/Receiver roles.
-// ---------------------------------------------------------------------------
-module serviceBus 'modules/servicebus.bicep' = {
-  name: 'serviceBus'
-  params: {
-    location: location
-    namespaceName: serviceBusNamespaceName
-    queueName: serviceBusQueueName
-    webIdentityPrincipalId: webIdentity.outputs.principalId
-    workerIdentityPrincipalId: workerIdentity.outputs.principalId
-    tags: tags
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Private Blob Storage, least-privilege Storage Blob Data Contributor role
-// scoped to the single container (never account- or Owner-level).
-// ---------------------------------------------------------------------------
 module storage 'modules/storage.bicep' = {
   name: 'storage'
   params: {
+    name: 'st${take(replace(prefix, '-', ''), 12)}${take(token, 8)}'
     location: location
-    storageAccountName: storageAccountName
-    containerName: blobContainerName
-    webIdentityPrincipalId: webIdentity.outputs.principalId
-    workerIdentityPrincipalId: workerIdentity.outputs.principalId
     tags: tags
+    containerName: storageContainerName
   }
 }
 
-// ---------------------------------------------------------------------------
-// Shared, non-secret environment variables (names match the externalized
-// placeholders already present in web/worker application.properties).
-// ---------------------------------------------------------------------------
-var sharedEnvironmentVariables = [
-  {
-    name: 'SERVICE_BUS_NAMESPACE'
-    value: serviceBus.outputs.name
+module postgres 'modules/postgres.bicep' = {
+  name: 'postgres'
+  params: {
+    name: 'psql-${prefix}-${token}'
+    location: location
+    tags: tags
+    databaseName: databaseName
+    entraAdminObjectId: postgresEntraAdminObjectId
+    entraAdminName: postgresEntraAdminName
+    entraAdminType: postgresEntraAdminType
   }
-  {
-    name: 'AZURE_STORAGE_BLOB_ENDPOINT'
-    value: storage.outputs.blobEndpoint
+}
+
+module env 'modules/containerapps-env.bicep' = {
+  name: 'containerapps-env'
+  params: {
+    name: 'cae-${prefix}'
+    location: location
+    tags: tags
+    logAnalyticsName: monitoring.outputs.name
   }
-  {
-    name: 'AZURE_STORAGE_CONTAINER_NAME'
-    value: storage.outputs.containerName
-  }
-  {
-    name: 'POSTGRESQL_SERVER'
-    value: postgresql.outputs.name
-  }
-  {
-    name: 'POSTGRESQL_DATABASE'
-    value: postgresql.outputs.databaseName
-  }
+}
+
+// ---- User-assigned identities (only in userAssigned mode) ----
+module webIdentity 'modules/identity.bicep' = if (identityMode == 'userAssigned') {
+  name: 'identity-web'
+  params: { name: 'id-${prefix}-web', location: location, tags: tags }
+}
+module workerIdentity 'modules/identity.bicep' = if (identityMode == 'userAssigned') {
+  name: 'identity-worker'
+  params: { name: 'id-${prefix}-worker', location: location, tags: tags }
+}
+
+var isUser = identityMode == 'userAssigned'
+var commonEnv = [
+  { name: 'AZURE_STORAGE_ACCOUNT_NAME', value: storage.outputs.name }
+  { name: 'AZURE_STORAGE_CONTAINER_NAME', value: storageContainerName }
+  { name: 'AZURE_SERVICEBUS_NAMESPACE', value: servicebus.outputs.fqdn }
+  { name: 'AZURE_POSTGRESQL_HOST', value: postgres.outputs.fqdn }
+  { name: 'AZURE_POSTGRESQL_DATABASE', value: databaseName }
 ]
 
-// NOTE: POSTGRESQL_USERNAME and AZURE_MANAGED_IDENTITY_CLIENT_ID are appended per-app
-// below because they differ between web and worker (each workload identity is distinct,
-// and each identity's own name becomes its POSTGRESQL_USERNAME database principal, which
-// infra/database/init.sql grants access to — see that file for the exact GRANT statements
-// to review/run separately).
-
-module webContainerApp 'modules/containerapp.bicep' = {
-  name: 'webContainerApp'
+// ---- Stage 1 (systemAssigned only): create apps WITHOUT registry so principals exist before AcrPull ----
+module webBootstrap 'modules/containerapp.bicep' = if (!isUser) {
+  name: 'web-bootstrap'
   params: {
+    name: webName
     location: location
-    containerAppName: webContainerAppName
-    environmentId: containerAppsEnvironment.outputs.id
-    identityResourceId: webIdentity.outputs.id
-    registryLoginServer: containerRegistry.outputs.loginServer
-    enableIngress: true
+    tags: union(tags, { 'azd-service-name': 'web' })
+    environmentId: env.outputs.id
+    image: 'mcr.microsoft.com/k8se/quickstart:latest'
+    identityMode: identityMode
+    registryServer: ''
+    external: true
     targetPort: 8080
-    environmentVariables: concat(sharedEnvironmentVariables, [
-      {
-        name: 'AZURE_MANAGED_IDENTITY_CLIENT_ID'
-        value: webIdentity.outputs.clientId
-      }
-      {
-        name: 'POSTGRESQL_USERNAME'
-        value: webIdentity.outputs.name
-      }
-    ])
-    tags: tags
+    env: concat(commonEnv, [{ name: 'AZURE_POSTGRESQL_USERNAME', value: webName }])
   }
 }
-
-module workerContainerApp 'modules/containerapp.bicep' = {
-  name: 'workerContainerApp'
+module workerBootstrap 'modules/containerapp.bicep' = if (!isUser) {
+  name: 'worker-bootstrap'
   params: {
+    name: workerName
     location: location
-    containerAppName: workerContainerAppName
-    environmentId: containerAppsEnvironment.outputs.id
-    identityResourceId: workerIdentity.outputs.id
-    registryLoginServer: containerRegistry.outputs.loginServer
-    enableIngress: false
-    environmentVariables: concat(sharedEnvironmentVariables, [
-      {
-        name: 'AZURE_MANAGED_IDENTITY_CLIENT_ID'
-        value: workerIdentity.outputs.clientId
-      }
-      {
-        name: 'POSTGRESQL_USERNAME'
-        value: workerIdentity.outputs.name
-      }
-    ])
-    tags: tags
+    tags: union(tags, { 'azd-service-name': 'worker' })
+    environmentId: env.outputs.id
+    image: 'mcr.microsoft.com/k8se/quickstart:latest'
+    identityMode: identityMode
+    registryServer: ''
+    external: false
+    targetPort: 8080
+    env: concat(commonEnv, [{ name: 'AZURE_POSTGRESQL_USERNAME', value: workerName }])
   }
 }
 
-// ---------------------------------------------------------------------------
-// Outputs (non-secret only; no connection strings, keys, or passwords).
-// ---------------------------------------------------------------------------
-output AZURE_CONTAINER_REGISTRY_ENDPOINT string = containerRegistry.outputs.loginServer
-output AZURE_CONTAINER_APPS_ENVIRONMENT_NAME string = containerAppsEnvironment.outputs.name
-output WEB_CONTAINER_APP_NAME string = webContainerApp.outputs.name
-output WEB_CONTAINER_APP_FQDN string = webContainerApp.outputs.fqdn
-output WORKER_CONTAINER_APP_NAME string = workerContainerApp.outputs.name
-output WEB_MANAGED_IDENTITY_CLIENT_ID string = webIdentity.outputs.clientId
-output WORKER_MANAGED_IDENTITY_CLIENT_ID string = workerIdentity.outputs.clientId
-output WEB_MANAGED_IDENTITY_NAME string = webIdentity.outputs.name
-output WORKER_MANAGED_IDENTITY_NAME string = workerIdentity.outputs.name
-output POSTGRESQL_SERVER_NAME string = postgresql.outputs.name
-output POSTGRESQL_SERVER_FQDN string = postgresql.outputs.fqdn
-output POSTGRESQL_DATABASE_NAME string = postgresql.outputs.databaseName
-output SERVICE_BUS_NAMESPACE string = serviceBus.outputs.name
-output SERVICE_BUS_QUEUE_NAME string = serviceBus.outputs.queueName
+var webPrincipalId = isUser ? webIdentity!.outputs.principalId : webBootstrap!.outputs.principalId
+var workerPrincipalId = isUser ? workerIdentity!.outputs.principalId : workerBootstrap!.outputs.principalId
+
+// ---- ARM roles (least privilege). DB-internal principals/grants are NOT handled here. ----
+module roles 'modules/roles.bicep' = {
+  name: 'roles'
+  params: {
+    webPrincipalId: webPrincipalId
+    workerPrincipalId: workerPrincipalId
+    registryName: registry.outputs.name
+    serviceBusName: servicebus.outputs.name
+    queueName: queueName
+    storageAccountName: storage.outputs.name
+    containerName: storageContainerName
+  }
+}
+
+// ---- Stage 2: final apps with registry configured (after AcrPull) ----
+module web 'modules/containerapp.bicep' = {
+  name: 'web'
+  dependsOn: [roles]
+  params: {
+    name: webName
+    location: location
+    tags: union(tags, { 'azd-service-name': 'web' })
+    environmentId: env.outputs.id
+    image: webImage
+    identityMode: identityMode
+    userAssignedIdentityId: isUser ? webIdentity!.outputs.id : ''
+    registryServer: registry.outputs.loginServer
+    external: true
+    targetPort: 8080
+    env: concat(commonEnv, [
+      { name: 'AZURE_POSTGRESQL_USERNAME', value: isUser ? webIdentity!.outputs.name : webName }
+    ], isUser ? [{ name: 'AZURE_CLIENT_ID', value: webIdentity!.outputs.clientId }] : [])
+  }
+}
+
+module worker 'modules/containerapp.bicep' = {
+  name: 'worker'
+  dependsOn: [roles]
+  params: {
+    name: workerName
+    location: location
+    tags: union(tags, { 'azd-service-name': 'worker' })
+    environmentId: env.outputs.id
+    image: workerImage
+    identityMode: identityMode
+    userAssignedIdentityId: isUser ? workerIdentity!.outputs.id : ''
+    registryServer: registry.outputs.loginServer
+    external: false
+    targetPort: 8080
+    env: concat(commonEnv, [
+      { name: 'AZURE_POSTGRESQL_USERNAME', value: isUser ? workerIdentity!.outputs.name : workerName }
+    ], isUser ? [{ name: 'AZURE_CLIENT_ID', value: workerIdentity!.outputs.clientId }] : [])
+  }
+}
+
+output AZURE_CONTAINER_REGISTRY_ENDPOINT string = registry.outputs.loginServer
+output AZURE_POSTGRESQL_HOST string = postgres.outputs.fqdn
+output AZURE_POSTGRESQL_DATABASE string = databaseName
+output AZURE_SERVICEBUS_NAMESPACE string = servicebus.outputs.fqdn
 output AZURE_STORAGE_ACCOUNT_NAME string = storage.outputs.name
-output AZURE_STORAGE_BLOB_ENDPOINT string = storage.outputs.blobEndpoint
-output AZURE_STORAGE_CONTAINER_NAME string = storage.outputs.containerName
+output WEB_URL string = web.outputs.fqdn
+output WEB_APP_NAME string = webName
+output WORKER_APP_NAME string = workerName

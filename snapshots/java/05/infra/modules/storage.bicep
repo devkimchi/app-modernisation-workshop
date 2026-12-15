@@ -1,92 +1,42 @@
-@description('Location for the Storage Account.')
+param name string
 param location string
+param tags object
+param containerName string
+param testContainerName string
 
-@description('Name of the Storage Account (lowercase alphanumeric, <= 24 characters).')
-param storageAccountName string
-
-@description('Name of the private blob container used for asset/thumbnail storage.')
-param containerName string = 'assets'
-
-@description('Principal ID of the web workload managed identity (read/write object storage path).')
-param webIdentityPrincipalId string
-
-@description('Principal ID of the worker workload managed identity (read/write thumbnail processing).')
-param workerIdentityPrincipalId string
-
-@description('Tags to apply to the resource.')
-param tags object = {}
-
-@description('Built-in "Storage Blob Data Contributor" role definition ID.')
-var storageBlobDataContributorRoleId = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
-
-resource storageAccount 'Microsoft.Storage/storageAccounts@2023-01-01' = {
-  name: storageAccountName
+resource sa 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+  name: name
   location: location
   tags: tags
   kind: 'StorageV2'
-  sku: {
-    name: 'Standard_LRS'
-  }
+  sku: { name: 'Standard_LRS' }
   properties: {
+    allowBlobPublicAccess: false
+    allowSharedKeyAccess: false
     minimumTlsVersion: 'TLS1_2'
     supportsHttpsTrafficOnly: true
-    // Passwordless-only: account key / connection-string authentication is disabled.
-    allowSharedKeyAccess: false
-    // No public/anonymous blob access at the account level; the container is also
-    // created without a PublicAccessType, so it is private by default.
-    allowBlobPublicAccess: false
     publicNetworkAccess: 'Enabled'
-    networkAcls: {
-      defaultAction: 'Allow'
-      bypass: 'AzureServices'
-    }
+    defaultToOAuthAuthentication: true
   }
 }
 
-resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-01-01' = {
-  parent: storageAccount
+resource blob 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
+  parent: sa
   name: 'default'
 }
 
-resource container 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-01-01' = {
-  parent: blobService
+resource container 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: blob
   name: containerName
-  properties: {
-    publicAccess: 'None'
-  }
+  properties: { publicAccess: 'None' }
 }
 
-// Least-privilege: scoped to the single container, not the whole storage account, for
-// both the web (upload/get/delete/list) and worker (download original / upload thumbnail)
-// workload identities.
-resource webBlobContributorRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(container.id, webIdentityPrincipalId, storageBlobDataContributorRoleId)
-  scope: container
-  properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', storageBlobDataContributorRoleId)
-    principalId: webIdentityPrincipalId
-    principalType: 'ServicePrincipal'
-  }
+// Private test-only container for scripts/run-azure-it.*; web and worker identities have no role here.
+resource testContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: blob
+  name: testContainerName
+  properties: { publicAccess: 'None' }
 }
 
-resource workerBlobContributorRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(container.id, workerIdentityPrincipalId, storageBlobDataContributorRoleId)
-  scope: container
-  properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', storageBlobDataContributorRoleId)
-    principalId: workerIdentityPrincipalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-@description('Resource ID of the Storage Account.')
-output id string = storageAccount.id
-
-@description('Name of the Storage Account.')
-output name string = storageAccount.name
-
-@description('Primary Blob service endpoint; maps to the AZURE_STORAGE_BLOB_ENDPOINT application setting.')
-output blobEndpoint string = storageAccount.properties.primaryEndpoints.blob
-
-@description('Name of the private blob container; maps to the AZURE_STORAGE_CONTAINER_NAME application setting.')
-output containerName string = container.name
+output name string = sa.name
+output blobEndpoint string = sa.properties.primaryEndpoints.blob

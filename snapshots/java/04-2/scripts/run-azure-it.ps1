@@ -20,7 +20,7 @@ function Get-AzureItAccountValue([string]$Query) {
 function Get-AzureItAzdValue([string]$Name) {
     $value = & azd env get-value $Name 2>$null
     if ($LASTEXITCODE -ne 0 -or @($value).Count -ne 1 -or "$value" -notmatch '^\S+$' -or "$value" -match '^<.*>$') {
-        throw "azd lookup failed or returned an invalid value: $Name"
+        throw "azd lookup failed or returned an invalid value for $Name. Run ../scripts/set-java-it-targets.ps1 first."
     }
     return "$value"
 }
@@ -42,7 +42,7 @@ function Test-AzureItReport([string]$File) {
 }
 
 function Invoke-AzureItMaven([string]$Reports) {
-    & './mvnw.cmd' '-Pazure-it' '-pl' 'web,worker' '-am' '-o' "-Dazure.it.report.dir=$Reports" 'verify' | Out-Host
+    & './mvnw.cmd' '-B' '-Pazure-it' '-pl' 'web,worker' '-am' "-Dazure.it.report.dir=$Reports" 'verify' | Out-Host
     return $LASTEXITCODE
 }
 
@@ -118,7 +118,10 @@ function Invoke-AzureIt {
         return 1
     }
     finally {
-        foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $original[$name], 'Process') }
+        foreach ($name in $names) {
+            if ($null -eq $original[$name]) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
+            else { Set-Item -LiteralPath "Env:$name" -Value $original[$name] }
+        }
     }
 }
 

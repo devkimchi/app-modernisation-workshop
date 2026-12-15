@@ -36,7 +36,7 @@ class PostgresAzureIT {
                 insert.setString(1, id);
                 insert.setString(2, key);
                 insert.setString(3, "image/png");
-                insert.setLong(4, 1);
+                insert.setLong(4, 1L);
                 insert.setString(5, key);
                 assertEquals(1, insert.executeUpdate());
             }

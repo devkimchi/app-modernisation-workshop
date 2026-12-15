@@ -1,95 +1,106 @@
-# 현대화 계획: modernization-plan
+# Modernization Plan: Java 8 웹/워커 앱을 JDK 25 + Linux Azure Container Apps로 현대화
 
-**프로젝트**: assets-manager (Java web 및 worker)
+**Project**: assets-manager (web, worker)
 
-## 기술 구성
+> 이 문서는 계획만 담습니다. 실행하지 않았습니다. 상세 작업은 `.metadata/tasks.json`에 있습니다.
 
-- **언어**: Java 8 → 정식 JDK 25
-- **프레임워크**: Spring Boot 2.7.18 → Spring Boot 4.1.2; Spring Framework 버전은 선택한 Boot 릴리스에서 관리
-- **빌드 도구**: Maven Wrapper
-- **데이터베이스**: PostgreSQL → Azure Database for PostgreSQL Flexible Server
-- **메시징**: RabbitMQ → Azure Service Bus
-- **저장소**: dev 로컬 파일과 AWS S3 → 비공개 Azure Blob Storage
+---
 
-## 개요
+## Technical Framework
 
-기존 web과 worker를 Linux Azure Container Apps 대상으로 현대화하되 화면, 업로드, 파일 조회, 비동기 썸네일 처리와 프로필별 동작을 유지합니다. Java 8 기준선 테스트, 런타임/프레임워크 업그레이드, Azure 서비스 연동 코드와 테스트, 배포 산출물 순서로 진행합니다. 각 단계가 검증을 통과해야 다음 단계로 넘어갑니다.
+- **Language**: Java 8
+- **Framework**: Spring Boot 2.7.18 (Spring Framework 5.x, javax.*)
+- **Build Tool**: Maven (Maven Wrapper), 멀티 모듈(web, worker)
+- **Database**: PostgreSQL (로컬 localhost, Hibernate `ddl-auto=update`)
+- **Key Dependencies**: Spring MVC/Thymeleaf, Spring Data JPA, Spring AMQP(RabbitMQ), AWS SDK v2 S3 2.25.13, Lombok
 
-dev 프로필은 계속 파일을 저장하되 이미지 메타데이터를 DB에 기록하지 않아야 합니다. dev가 아닌 S3 처리 경로는 기존처럼 메타데이터와 썸네일 메타데이터를 기록하고 조회해야 합니다. 두 저장 경로를 비공개 Blob으로 옮기되 Blob을 공개하거나 무기한 SAS URL에 의존하지 않습니다. 메시지 중복 수신, 재시도, dead-letter, 확인 응답과 종료 동작도 유지합니다.
+---
 
-## 마이그레이션 영향 요약
+## Overview
 
-| 애플리케이션 | 기존 구성 요소 | Azure 대상 | 인증 | 참고 |
+> 이 이전은 Java 8 앱을 정식 JDK 25와 Azure 서비스로 옮겨 Linux Azure Container Apps에 배포할 준비를 합니다. 현재 앱은 RabbitMQ, 로컬 파일/S3, 로컬 PostgreSQL을 사용합니다. 새 구조는 다음과 같습니다.
+>
+> - Java 8 테스트 기준선을 먼저 만들고 JDK 25 업그레이드 뒤 같은 테스트로 회귀를 확인합니다.
+> - Service Bus, PostgreSQL Flexible Server, 비공개 Blob을 관리 ID와 최소 권한으로 사용합니다.
+> - azd, Bicep, 로컬 컨테이너 엔진으로 배포 산출물만 준비합니다.
+>
+> 각 단계는 앞 단계의 검증이 통과해야 시작합니다. 실패하면 다음 단계로 진행하지 않습니다.
+
+## Migration Impact Summary
+
+| Application | Original Service | New Azure Service | Authentication | Comments |
 |---|---|---|---|---|
-| web | Java 8 / Boot 2.7 | Linux Container Apps | 관리 ID | 기존 화면과 업로드/조회 유지 |
-| worker | Java 8 / Boot 2.7 | Linux Container Apps | 관리 ID | 비동기 썸네일 처리 유지 |
-| web, worker | PostgreSQL | PostgreSQL Flexible Server | 관리 ID | DB 주체 권한과 ARM 역할을 구분 |
-| web, worker | RabbitMQ | Azure Service Bus | 관리 ID | 재시도, 중복, dead-letter, 종료 동작 유지 |
-| web, worker | 로컬 파일 / S3 | 비공개 Blob Storage | 관리 ID | dev와 비-dev 메타데이터 동작 구분 |
+| web, worker | Java 8 / Boot 2.7 | JDK 25 / Boot 4.1.2 | - | 정식 JDK, 승인 시만 버전 변경 |
+| web, worker | RabbitMQ | Azure Service Bus | Managed Identity | 중복/재시도/dead-letter/종료 유지 |
+| web, worker | PostgreSQL | PostgreSQL Flexible Server | Managed Identity (Entra) | TLS, DB principal은 워크숍 스크립트 |
+| web, worker | 로컬 파일, S3 | 비공개 Blob Storage | Managed Identity | 공개/무기한 SAS 금지 |
+| web, worker | 로컬 실행 | Linux Container Apps | 사용자 할당 MI(기본)/시스템 할당 | 로컬 엔진 빌드, 원격 빌드 금지 |
 
-## 버전 및 호환성 근거
+---
 
-- 정식 JDK 25는 규칙집에서 요구하는 대상 버전입니다. EA 빌드는 허용하지 않습니다.
-- Spring Boot 4.1.2는 규칙집 기준이며 이 계획에 포함하기로 확인했습니다. JDK 25 및 Spring Boot 4.1.2에 대해 Spring Framework, Jakarta 네임스페이스, Maven 플러그인과 직접/전이 라이브러리의 호환성을 검증합니다. 지원되는 릴리스와 BOM 근거로 호환되는 정식 라이브러리 버전을 선택하고, 유료 지원이나 비공개 저장소를 전제하지 않습니다.
-- Boot 4.1.2 또는 필수 라이브러리의 호환성/가용성을 확인할 수 없으면 버전을 변경하기 전에 중단하고 다른 정식 버전 사용에 대한 승인을 요청합니다. 호환성 오류를 우회하거나 버전을 임의로 낮추지 않습니다.
-- 각 단계 전에 같은 셸에서 JDK를 선택하고 Maven Wrapper를 사용합니다.
+## 작업 순서와 게이트
 
-  ```powershell
-  . ..\scripts\use-java.ps1 -Jdk 8
-  .\mvnw.cmd test
-  . ..\scripts\use-java.ps1 -Jdk 25
-  .\mvnw.cmd test
-  ```
+| # | 작업 | 유형 | 스킬 | 선행 |
+|---|---|---|---|---|
+| 001 | Java 8 테스트 보강과 기준선 검증 | transform | 없음 | - |
+| 002 | JDK 25 + Spring Boot 4.1.2 업그레이드, 로컬 회귀 | upgrade | - | 001 |
+| 003 | RabbitMQ → Service Bus (+ 단위 테스트) | transform | migration-amqp-rabbitmq-servicebus, migration-mi-servicebus | 002 |
+| 004 | PostgreSQL → Flexible Server 관리 ID | transform | migration-mi-postgresql | 003 |
+| 005 | 로컬 파일/S3 → 비공개 Blob | transform | migration-s3-to-azure-blob-storage | 004 |
+| 006 | CVE 점검과 수정 | security | validate-cves-and-fix | 005 |
+| 007 | Bicep, 관리 ID 모드, `infra/sql/001-schema.sql` | infrastructure (provision=false) | infrastructure-bicep-generation | 006 |
+| 008 | Dockerfile, azure.yaml (로컬 빌드) | containerization | containerization | 007 |
 
-  ```bash
-  source ../scripts/use-java.sh --jdk 8
-  ./mvnw test
-  source ../scripts/use-java.sh --jdk 25
-  ./mvnw test
-  ```
+> 업그레이드가 보통 첫 작업이지만, 요청에 따라 Java 8 기준 테스트(001)를 먼저 두고 002가 001에 의존합니다. 통합 테스트/baseline 작업은 요청되지 않아 포함하지 않으며, 실행하지 않은 통합 테스트는 결과에 "미실행"으로 구분합니다. 배포 작업(deployment)은 실행 제외 정책에 따라 넣지 않고 참가자 절차로 분리합니다.
 
-  각 실행의 Java 버전, 종료 코드와 실제 테스트 수를 기록합니다. 테스트를 삭제하거나 건너뛰지 않으며 건너뛴 테스트를 통과로 계산하지 않습니다.
+### 공통 게이트와 중단/복구
 
-## 변경 대상 파일
+- JDK 선택: macOS/Linux `source ../scripts/use-java.sh --jdk 8|25`, Windows PowerShell 7 `. ../scripts/use-java.ps1 -Jdk 8|25`. 같은 셸에서 `./mvnw`를 쓰고 JDK/Maven 버전, 종료 코드, 실제 테스트 수를 기록합니다.
+- 어떤 작업이든 빌드 실패, 테스트 실패, 테스트 수 감소(삭제/@Disabled)가 있으면 즉시 중단하고 다음 작업을 시작하지 않습니다.
+- 복구: 작업 단위로 커밋하고 실패 시 해당 작업 변경만 되돌립니다. 002 실패 시 JDK 8 기준선(001)으로 복귀합니다.
 
-| 단계 | 예상 파일 및 산출물 |
-|---|---|
-| Java 8 기준선 및 런타임/프레임워크 업그레이드 | `pom.xml`, `web/pom.xml`, `worker/pom.xml`, web/worker 테스트와 관련 애플리케이션 소스 |
-| Web 서비스 코드 | `web/src/main/java/com/microsoft/migration/assets/config/{AwsS3Config,RabbitConfig}.java`; `service/{AwsS3Service,LocalFileStorageService,StorageService}.java`; `model/{ImageMetadata,ImageProcessingMessage}.java`; `repository/ImageMetadataRepository.java`; `src/main/resources/application.properties` |
-| Worker 서비스 코드 | `worker/src/main/java/com/microsoft/migration/assets/worker/config/{AwsS3Config,RabbitConfig}.java`; `service/{AbstractFileProcessingService,FileProcessor,LocalFileProcessingService,S3FileProcessingService}.java`; `model/{ImageMetadata,ImageProcessingMessage}.java`; `repository/ImageMetadataRepository.java`; `src/main/resources/application.properties` |
-| 기준선 및 서비스 테스트 | web에 새 테스트 추가; `worker/src/test/java/com/microsoft/migration/assets/worker/service/{LocalFileProcessingServiceTest,S3FileProcessingServiceTest}.java` 보강 |
-| 인프라 및 DB 준비 | 루트 `azure.yaml`, `infra/main.bicep`, 별도 `infra/database/init.sql` 및 실행 안내 |
-| 컨테이너 산출물 | `web/Dockerfile`, `worker/Dockerfile`; 로컬 컨테이너 엔진으로만 이미지 빌드 |
+### 버전 근거와 호환성
 
-작업별 세부 범위, 평가 이슈 매핑과 의존성은 `.metadata/tasks.json`에 있습니다.
+- JDK 25 정식(GA) 사용, EA 금지. Boot 4.x/Spring 7.x는 Java 25와 Jakarta EE 호환(javax→jakarta) 표에 근거합니다.
+- Spring Boot 4.1.2는 rulebook 목표입니다. 실행 시 Maven Central에서 존재와 지원 조건을 먼저 확인하고, 부재/비호환이면 중단하여 근거와 함께 다른 안정 버전 승인을 받습니다. 유료 지원/저장소를 전제하지 않습니다.
+- 확인 대상: Hibernate 7, Jackson 3(Rabbit/JSON 변환 코드), Lombok, AWS SDK v2, PostgreSQL JDBC, Thymeleaf, Spring Cloud Azure 릴리스 트레인의 Boot 4.1.x 호환.
 
-## 검증 게이트, 중단 및 복구 기준
+### 변경 예정 파일
 
-1. 업그레이드 전에 Java 8 기준선을 만들고 검증합니다. 기준선 검증이 실패하면 원인을 파악하고 재현 가능하게 고칠 때까지 후속 작업을 시작하지 않습니다.
-2. 업그레이드, 서비스 이전, 인프라 산출물, 통합 테스트, 보안, 컨테이너 산출물 각 단계의 빌드/테스트가 실패하면 의존 작업을 중단합니다. 실패 출력을 보존하고 해당 단계를 성공으로 표시하지 않습니다.
-3. 마지막으로 통과한 단계를 복구 기준으로 삼습니다. 실패 단계의 변경만 수정하거나 되돌린 뒤 해당 검증을 다시 실행합니다. 통과한 경우에만 이어서 진행합니다. 버전이나 동작 변경으로 게이트를 통과할 수 없다면 테스트를 완화하지 말고 범위 결정을 요청합니다.
-4. 통합 테스트는 모의 의존성만 사용합니다. 이 결과는 실제 Azure 리소스, 자격 증명, 네트워크 또는 서비스가 동작한다는 근거가 아닙니다.
-5. 이 계획의 작업은 Azure 리소스 생성, 실제 DB 변경, DB/S3 데이터 이전, 이미지 게시, 배포와 리소스 삭제를 하지 않습니다. Bicep 작업의 `provision`은 `false`입니다.
-6. 설치와 외부 서비스 사용에는 별도 승인이 필요합니다. 워크로드 관리 ID는 이후 이전/초기화 작업에 사용할 참가자/운영자 계정과 분리합니다. 별도 승인 작업 전에 운영자와 필요한 권한만 식별하며 자격 증명을 계획에 저장하지 않습니다.
+- 모든 단계: `pom.xml`, `web/pom.xml`, `worker/pom.xml`, 두 `application.properties`
+- 001: `web/src/test/**`, `worker/src/test/**`, `baseline-java8-results.md`
+- 002: 모든 `javax.*` import(ImageMetadata, LocalFileStorageService, LocalFileProcessingService 등), `RabbitConfig`
+- 003: web/worker `RabbitConfig`, `AbstractFileProcessingService`, `BackupMessageProcessor`, 발행 서비스
+- 004: `ImageMetadata`, 리포지토리, 데이터 소스 설정
+- 005: `StorageService`, `AwsS3Service`, `LocalFileStorageService`, `AwsS3Config`, `S3Controller`, worker 처리/`StorageUtil`
+- 007: `java/infra/main.bicep`, `main.parameters.json`, `modules/*`, `sql/001-schema.sql`, `README.md`
+- 008: `web/Dockerfile`, `worker/Dockerfile`, `.dockerignore`, `java/azure.yaml`
 
-## 별도 DB 초기화 및 참가자 azd 절차
+### 보존할 동작
 
-DB 초기화는 검토 가능한 별도 절차와 SQL 산출물로 준비하되 계획 실행 중에는 수행하지 않습니다. 이 스크립트는 필요한 애플리케이션 스키마만 생성하고 데이터 이전은 하지 않아야 합니다. 실행할 운영자는 워크로드 관리 ID와 별도로 지정해야 합니다. DB 변경과 데이터 이전에는 참가자의 별도 승인이 필요합니다.
+- web/worker 분리, 화면, 업로드, 파일 조회, 비동기 썸네일. 프런트엔드 재작성 없음.
+- dev 프로필은 업로드 시 DB 메타데이터를 기록하지 않음. 비dev(S3 처리) 경로의 DB 기록·조회는 별도 이전 대상으로 구분해 검증.
+- 메시지 중복 수신, 재시도, dead-letter, 종료 시 처리.
 
-계획 완료 후 참가자는 산출물을 검토하고, 환경을 변경하는 단계마다 별도로 승인한 뒤 다음을 진행할 수 있습니다.
+### 보안
 
-1. `azd auth login`으로 로그인하고 `azd env new <환경 이름>`으로 환경을 만들거나 선택합니다.
-2. 생성된 Bicep과 환경 설정을 검토합니다. 승인한 뒤에만 `azd provision`을 실행합니다.
-3. DB 초기화 절차를 별도로 승인하고 실행합니다. 기존 PostgreSQL 데이터 또는 S3 객체 이전은 각각 별도 승인 대상입니다.
-4. 로컬 컨테이너 엔진으로 web/worker 이미지를 빌드하고 태그와 설정을 검토합니다.
-5. 별도 승인 후에만 `azd deploy`로 이미지를 게시하고 애플리케이션을 배포합니다. 이 참가자 절차는 안내일 뿐 이 계획에서 실행하는 작업이 아닙니다.
+- 관리 ID, 최소 권한(Service Bus Sender/Receiver, Blob Data Contributor, AcrPull), TLS. 비밀정보를 코드/설정/Git에 두지 않음.
+- Bicep: 기본은 web/worker 각각 사용자 할당 관리 ID, 매개변수로 시스템 할당 전환. 시스템 할당 시 앱을 레지스트리 없이 생성 → AcrPull 부여 → 레지스트리 설정 순서.
+- DB 내부 principal/권한은 ARM 역할과 구분하며 워크숍 스크립트(`../scripts`)가 처리. `001-schema.sql`에는 `public` 스키마의 테이블과 인덱스만 포함(사용자 생성, GRANT, `pgaadauth_*`, `<...>`, psql 변수 금지).
+- 마이그레이션을 수행할 계정은 참가자 절차에서 별도로 지정.
 
-## 미해결 질문 및 확인 사항
+---
 
-- [x] Q: JDK 25와 호환되지 않는 기존 Boot 2.7.18도 함께 업그레이드할까요? → A: 예. 규칙집 기준인 Spring Boot 4.1.2를 사용하고 라이브러리 호환성을 확인합니다.
-- [x] Q: Azure 서비스 통합 테스트를 포함할까요? → A: 모의 의존성을 사용하는 테스트를 포함하고 실제 Azure 서비스에는 연결하지 않습니다.
-- [x] Q: 인프라를 실제로 프로비저닝할까요? → A: 아니요. Bicep과 azd 산출물만 준비하고 인프라 작업의 `provision`은 `false`로 둡니다.
-- [x] Q: 보안/CVE 검토와 수정 작업을 포함할까요? → A: 예. 평가 보고서의 자동 생성 이슈는 확정된 취약점으로 간주하기 전에 검증합니다.
-- [x] Q: 배포 대상은 무엇인가요? → A: Linux Azure Container Apps입니다.
-- [x] Q: 컨테이너화를 포함할까요? → A: 예. Container Apps에 필요한 산출물을 준비하고 로컬에서만 빌드하며 게시/배포하지 않습니다.
-- [x] Q: 배포 작업을 계획에서 실행할까요? → A: 아니요. 실제 프로비저닝, 이미지 게시와 배포는 제외하고 참가자용 azd 절차만 문서화합니다.
+## 실행 제외 — 참가자가 별도 승인 후 azd로 직접 진행
+
+계획 실행에서 다음은 하지 않습니다: Azure 리소스 생성, DB 변경과 데이터 이전, 이미지 게시, 배포와 삭제, AWS 접근과 S3 데이터 이전.
+
+참가자 절차(`infra/README.md`에 작성): (1) `azd auth login`, 구독/위치 선택 → (2) `azd provision`(리소스 생성) → (3) 이전 계정 지정 후 `infra/sql/001-schema.sql` 적용과 DB principal/권한 워크숍 스크립트 실행 → (4) 필요 시 S3→Blob 데이터 이전(별도 승인) → (5) `azd deploy`(로컬 엔진 빌드, 이미지 게시) → (6) 확인 후 `azd down`(삭제, 별도 승인).
+
+## Open Questions & Questionnaire
+
+`ask_user`를 사용할 수 없어 기본값으로 진행했습니다.
+
+- [ ] Spring Boot 4.1.2 실존/호환 여부는 002 실행 시 확인하고, 아니면 승인 요청
+- [ ] 로컬 개발(dev)용 파일 저장 구현을 유지할지 Blob(에뮬레이터)로 통일할지는 005에서 코드 분석 후 결정
+- [ ] 통합 테스트: 요청되지 않아 제외(단위 테스트만)

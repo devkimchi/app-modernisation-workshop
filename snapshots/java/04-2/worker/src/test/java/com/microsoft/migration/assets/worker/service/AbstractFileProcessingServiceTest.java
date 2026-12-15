@@ -1,63 +1,51 @@
 package com.microsoft.migration.assets.worker.service;
 
-import com.azure.messaging.servicebus.ServiceBusReceivedMessageContext;
 import com.microsoft.migration.assets.worker.model.ImageProcessingMessage;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-/**
- * Consumer-side unit tests for {@link AbstractFileProcessingService}, covering the success,
- * duplicate-delivery, dead-letter, and missing-context paths of the RabbitMQ -&gt; Azure Service
- * Bus migration. {@link ServiceBusReceivedMessageContext} is mocked throughout: no real Service
- * Bus namespace is contacted.
- */
+/** Characterization tests for the shared processing/ack logic and thumbnail generation. */
 class AbstractFileProcessingServiceTest {
 
     @TempDir
-    Path tempDir;
+    Path dir;
 
-    private Path writeSampleImage(String filename) throws Exception {
-        Path file = tempDir.resolve(filename);
-        BufferedImage image = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
-        ImageIO.write(image, "jpg", file.toFile());
-        return file;
-    }
+    private MessageAcknowledgement channel;
+    private TestService service;
 
-    /** Minimal test double backed by a local directory instead of a real remote object store. */
-    private static class TestFileProcessingService extends AbstractFileProcessingService {
-        private final Path sourceDir;
-        private boolean failDownload;
-
-        TestFileProcessingService(Path sourceDir) {
-            this.sourceDir = sourceDir;
-        }
+    /** In-memory directory based implementation of the abstract service. */
+    static class TestService extends AbstractFileProcessingService {
+        Path root;
+        final List<String> downloads = new ArrayList<>();
+        final List<String> uploads = new ArrayList<>();
+        boolean failDownload;
 
         @Override
         public void downloadOriginal(String key, Path destination) throws Exception {
+            downloads.add(key);
             if (failDownload) {
-                throw new FileNotFoundException("missing: " + key);
+                throw new java.io.FileNotFoundException(key);
             }
-            Files.copy(sourceDir.resolve(key), destination);
+            Files.copy(root.resolve(key), destination, StandardCopyOption.REPLACE_EXISTING);
         }
 
         @Override
         public void uploadThumbnail(Path source, String key, String contentType) throws Exception {
-            Files.copy(source, sourceDir.resolve(key), StandardCopyOption.REPLACE_EXISTING);
+            uploads.add(key);
+            Files.copy(source, root.resolve(key), StandardCopyOption.REPLACE_EXISTING);
         }
 
         @Override
@@ -71,98 +59,104 @@ class AbstractFileProcessingServiceTest {
         }
     }
 
-    @Test
-    void successfulProcessingCompletesTheMessage() throws Exception {
-        writeSampleImage("photo.jpg");
-        TestFileProcessingService service = new TestFileProcessingService(tempDir);
-        ImageProcessingMessage message = new ImageProcessingMessage("photo.jpg", "image/jpeg", "local", 10);
-        ServiceBusReceivedMessageContext context = mock(ServiceBusReceivedMessageContext.class);
+    @BeforeEach
+    void setUp() {
+        channel = mock(MessageAcknowledgement.class);
+        service = new TestService();
+        service.root = dir;
+    }
 
-        service.processImage(message, context);
-
-        verify(context, times(1)).complete();
-        verify(context, never()).abandon();
-        verify(context, never()).deadLetter();
+    private void writeImage(String name, int w, int h, String format) throws IOException {
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        assertTrue(ImageIO.write(img, format, dir.resolve(name).toFile()));
     }
 
     @Test
-    void duplicateDeliveryOverwritesTheSameThumbnailAndEachCopyIsCompleted() throws Exception {
-        // At-least-once delivery can redeliver the same logical message twice, each on its own
-        // receive context; reprocessing must remain safe and each copy must be completed.
-        writeSampleImage("photo.jpg");
-        TestFileProcessingService service = new TestFileProcessingService(tempDir);
-        ImageProcessingMessage message = new ImageProcessingMessage("photo.jpg", "image/jpeg", "local", 10);
-        ServiceBusReceivedMessageContext firstDelivery = mock(ServiceBusReceivedMessageContext.class);
-        ServiceBusReceivedMessageContext secondDelivery = mock(ServiceBusReceivedMessageContext.class);
+    void landscapeImageThumbnailIs600WideAndAckd() throws Exception {
+        writeImage("pic.png", 1200, 800, "png");
 
-        service.processImage(message, firstDelivery);
-        byte[] firstThumbnail = Files.readAllBytes(tempDir.resolve("photo_thumbnail.jpg"));
-        service.processImage(message, secondDelivery);
+        service.processImage(new ImageProcessingMessage("pic.png", "image/png", "local", 1L), channel);
 
-        verify(firstDelivery, times(1)).complete();
-        verify(secondDelivery, times(1)).complete();
-        assertArrayEquals(firstThumbnail, Files.readAllBytes(tempDir.resolve("photo_thumbnail.jpg")));
+        BufferedImage thumb = ImageIO.read(dir.resolve("pic_thumbnail.png").toFile());
+        assertEquals(600, thumb.getWidth());
+        assertEquals(400, thumb.getHeight());
+        verify(channel).complete();
+        verify(channel, never()).abandon();
     }
 
     @Test
-    void failedDownloadDeadLettersTheMessageWithoutCompleting() throws Exception {
-        // Equivalent to the original channel.basicNack(deliveryTag, false, false) with requeue=false:
-        // the message is routed straight to the dead-letter path, not redelivered by this listener.
-        TestFileProcessingService service = new TestFileProcessingService(tempDir);
+    void portraitJpegThumbnailIs600High() throws Exception {
+        writeImage("pic.jpg", 800, 1200, "jpg");
+
+        service.processImage(new ImageProcessingMessage("pic.jpg", "image/jpeg", "local", 1L), channel);
+
+        BufferedImage thumb = ImageIO.read(dir.resolve("pic_thumbnail.jpg").toFile());
+        assertEquals(400, thumb.getWidth());
+        assertEquals(600, thumb.getHeight());
+        verify(channel).complete();
+    }
+
+    @Test
+    void smallImageSkippingScalingFailsConvolveAndIsNacked() throws Exception {
+        writeImage("small.png", 100, 50, "png");
+
+        service.processImage(new ImageProcessingMessage("small.png", "image/png", "local", 1L), channel);
+
+        // Observed Java 8 baseline behaviour: images smaller than the target skip scaling, the decoded
+        // image type (3BYTE_BGR) cannot be convolved into the INT_RGB sharpen target, so processing
+        // fails and the message is rejected with requeue=false. Recorded as-is, not fixed here.
+        assertFalse(Files.exists(dir.resolve("small_thumbnail.png")));
+        assertTrue(service.uploads.isEmpty());
+        verify(channel).abandon();
+        verify(channel, never()).complete();
+    }
+
+    @Test
+    void failureNacksWithoutRequeue() throws Exception {
         service.failDownload = true;
-        ImageProcessingMessage message = new ImageProcessingMessage("missing.jpg", "image/jpeg", "local", 10);
-        ServiceBusReceivedMessageContext context = mock(ServiceBusReceivedMessageContext.class);
 
-        service.processImage(message, context);
+        service.processImage(new ImageProcessingMessage("missing.png", "image/png", "local", 1L), channel);
 
-        verify(context, times(1)).deadLetter();
-        verify(context, never()).complete();
-        verify(context, never()).abandon();
-        verifyNoMoreInteractions(context);
+        verify(channel).abandon();
+        verify(channel, never()).complete();
+        assertTrue(service.uploads.isEmpty());
     }
 
     @Test
-    void unsupportedStorageTypeIsNotCompleted() {
-        TestFileProcessingService service = new TestFileProcessingService(tempDir);
-        ImageProcessingMessage message = new ImageProcessingMessage("photo.jpg", "image/jpeg", "other", 10);
-        ServiceBusReceivedMessageContext context = mock(ServiceBusReceivedMessageContext.class);
+    void invalidImageNacksWithoutRequeue() throws Exception {
+        Files.write(dir.resolve("bad.png"), new byte[]{1, 2, 3});
 
-        service.processImage(message, context);
+        service.processImage(new ImageProcessingMessage("bad.png", "image/png", "local", 1L), channel);
 
-        verify(context).deadLetter();
-        verify(context, never()).complete();
+        verify(channel).abandon();
+        assertTrue(service.uploads.isEmpty());
     }
 
     @Test
-    void cleanupFailureDoesNotPreventSettlement() throws Exception {
-        final Path[] created = new Path[1];
-        TestFileProcessingService service = new TestFileProcessingService(tempDir) {
-            @Override
-            public void downloadOriginal(String key, Path destination) throws Exception {
-                created[0] = Files.createDirectory(destination);
-                Files.createFile(created[0].resolve("child"));
-                throw new FileNotFoundException("download failed");
-            }
-        };
-        ServiceBusReceivedMessageContext context = mock(ServiceBusReceivedMessageContext.class);
-        try {
-            service.processImage(new ImageProcessingMessage("photo.jpg", "image/jpeg", "local", 10), context);
-            verify(context).deadLetter();
-        } finally {
-            if (created[0] != null) {
-                Files.deleteIfExists(created[0].resolve("child"));
-                Files.deleteIfExists(created[0]);
-                Files.deleteIfExists(created[0].getParent());
-            }
-        }
+    void messageForOtherStorageTypeIsAckdAndSkipped() throws Exception {
+        service.processImage(new ImageProcessingMessage("x.png", "image/png", "azure-blob", 1L), channel);
+
+        assertTrue(service.downloads.isEmpty());
+        assertTrue(service.uploads.isEmpty());
+        verify(channel).complete();
     }
 
     @Test
-    void missingReceiveContextDoesNotThrow() throws Exception {
-        writeSampleImage("photo.jpg");
-        TestFileProcessingService service = new TestFileProcessingService(tempDir);
-        ImageProcessingMessage message = new ImageProcessingMessage("photo.jpg", "image/jpeg", "local", 10);
+    void duplicateMessagesAreEachProcessedAndAckd() throws Exception {
+        writeImage("dup.png", 700, 700, "png");
+        ImageProcessingMessage m = new ImageProcessingMessage("dup.png", "image/png", "local", 1L);
 
-        assertDoesNotThrow(() -> service.processImage(message, null));
+        service.processImage(m, channel);
+        service.processImage(m, channel);
+
+        assertEquals(2, service.uploads.size());
+        verify(channel, times(2)).complete();
+        assertTrue(Files.exists(dir.resolve("dup_thumbnail.png")));
+    }
+
+    @Test
+    void settlementFailureIsSwallowed() throws Exception {
+        doThrow(new RuntimeException("closed")).when(channel).complete();
+        service.processImage(new ImageProcessingMessage("x.png", "image/png", "azure-blob", 1L), channel);
     }
 }

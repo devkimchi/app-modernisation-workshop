@@ -1,24 +1,22 @@
 # Security Assessment Report
 
-**Generated:** 2026-11-23T02:19:07.6219267Z
+**Generated:** 2026-12-15T15:49:59.1519050Z
 
 ## Summary
 
 | Metric | Count |
 |--------|-------|
-| Total Findings | 92 |
+| Total Findings | 79 |
 | CVE Vulnerabilities | 79 |
-| CWE Vulnerabilities | 13 |
-| Total Rules Assessed | 59 |
-| Rules Passed | 46 |
+| CWE Vulnerabilities | 0 |
+| Total Rules Assessed | 0 |
+| Rules Passed | 0 |
 
 ### By Severity
 
 | Severity | Count |
 |----------|-------|
-| mandatory | 80 |
-| optional | 6 |
-| potential | 6 |
+| mandatory | 79 |
 
 ## CVE Findings (Dependency Vulnerabilities)
 
@@ -189,13 +187,13 @@ Recommended fix:
   - Upgrade com.fasterxml.jackson.core:jackson-databind to 3.1.4 or later
   - Upgrade tools.jackson.core:jackson-databind to 3.1.4 or later
 
-### CVE-2026-91776: jackson-databind retains every unknown raw type ID
+### CVE-2026-91776: jackson-databind retains every unknown raw type ID 
 
 - **Severity:** mandatory
 - **Story Points:** 1
 - **Files:** worker/pom.xml:43
 
-[CVE-2026-91776](https://github.com/advisories/GHSA-wv8q-qhhj-9h54): jackson-databind retains every unknown raw type ID
+[CVE-2026-91776](https://github.com/advisories/GHSA-wv8q-qhhj-9h54): jackson-databind retains every unknown raw type ID 
 
 Severity: HIGH
 
@@ -209,13 +207,13 @@ Recommended fix:
   - Upgrade tools.jackson.core:jackson-databind to 3.1.7 or later
   - Upgrade tools.jackson.core:jackson-databind to 3.2.3 or later
 
-### CVE-2026-91777: jackson-databind quadratic forward-reference completion
+### CVE-2026-91777: jackson-databind quadratic forward-reference completion 
 
 - **Severity:** mandatory
 - **Story Points:** 1
 - **Files:** worker/pom.xml:43
 
-[CVE-2026-91777](https://github.com/advisories/GHSA-cxp5-3px4-pw24): jackson-databind quadratic forward-reference completion
+[CVE-2026-91777](https://github.com/advisories/GHSA-cxp5-3px4-pw24): jackson-databind quadratic forward-reference completion 
 
 Severity: HIGH
 
@@ -1284,13 +1282,13 @@ Recommended fix:
   - Upgrade io.netty:netty-codec-http2 to 4.2.16.Final or later
   - Upgrade io.netty:netty-codec-http2 to 4.1.136.Final or later
 
-### CVE-2026-42583: Netty Lz4FrameDecoder is vulnerable to resource exhaustion
+### CVE-2026-42583: Netty Lz4FrameDecoder is vulnerable to resource exhaustion 
 
 - **Severity:** mandatory
 - **Story Points:** 1
 - **Files:** web/pom.xml:33, web/pom.xml:71, worker/pom.xml:29, worker/pom.xml:60
 
-[CVE-2026-42583](https://github.com/advisories/GHSA-mj4r-2hfc-f8p6): Netty Lz4FrameDecoder is vulnerable to resource exhaustion
+[CVE-2026-42583](https://github.com/advisories/GHSA-mj4r-2hfc-f8p6): Netty Lz4FrameDecoder is vulnerable to resource exhaustion 
 
 Severity: HIGH
 
@@ -1539,121 +1537,3 @@ Affected dependencies:
 Recommended fix:
   - Upgrade org.postgresql:postgresql to 42.7.11 or later
 
-## CWE Findings (Code-Level Vulnerabilities)
-
-### CWE-477: Use of Obsolete Function
-
-- **Category:** Code Quality
-- **Severity:** optional
-- **Story Points:** 1
-- **Files:** web/src/main/java/com/microsoft/migration/assets/config/WebMvcConfig.java
-
-> The WebMvcConfigurer implementation in WebMvcConfig extends deprecated WebMvcConfigurerAdapter, and its nested interceptor extends deprecated HandlerInterceptorAdapter.
-
-### CWE-681: Incorrect Conversion between Numeric Types
-
-- **Category:** Code Quality
-- **Severity:** potential
-- **Story Points:** 3
-- **Files:** worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java
-
-> In generateThumbnail, double-derived thumbnail dimensions are converted directly to int using (int) (maxDimension / aspectRatio) and (int) (maxDimension * aspectRatio). Extreme aspect ratios can truncate the result to zero, which is then passed to scaling and BufferedImage operations as an invalid dimension.
-
-### CWE-682: Incorrect Calculation
-
-- **Category:** Code Quality
-- **Severity:** potential
-- **Story Points:** 5
-- **Files:** worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java
-
-> The generateThumbnail dimension calculation can yield zero-width or zero-height values for extreme image aspect ratios, after which progressiveScaling and scaleImage perform resource operations with invalid dimensions.
-
-### CWE-772: Missing Release of Resource after Effective Lifetime
-
-- **Category:** Code Quality
-- **Severity:** potential
-- **Story Points:** 3
-- **Files:** worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java
-
-> generateThumbnail creates ImageOutputStream resources and closes them only in the normal success path after write and dispose operations. If writer setup or image writing throws, the stream and writer resources are not released by a try-with-resources or finally block.
-
-### CWE-662: Improper Synchronization
-
-- **Category:** Concurrency & Synchronization
-- **Severity:** potential
-- **Story Points:** 8
-- **Files:** web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java, worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java
-
-> LocalFileStorageService.uploadObject() and deleteObject() (lines 95 and 124) overwrite or delete shared files under rootLocation while the web application is serving requests concurrently. LocalFileProcessingService.uploadThumbnail() (line 49) writes to the same rootLocation filename space without synchronization, so concurrent thumbnail writes, original uploads, and deletions can access the same exclusive file path simultaneously.
-
-### CWE-820: Missing Synchronization
-
-- **Category:** Concurrency & Synchronization
-- **Severity:** potential
-- **Story Points:** 8
-- **Files:** web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java, worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java
-
-> Concurrent web requests use Files.copy(..., REPLACE_EXISTING) and Files.delete() on shared local storage paths (LocalFileStorageService lines 95 and 124), and the worker service writes thumbnails to derived paths (LocalFileProcessingService line 49) without any lock or synchronization mechanism.
-
-### CWE-259: Use of Hard-coded Password
-
-- **Category:** Credentials & Secrets
-- **Severity:** optional
-- **Story Points:** 5
-- **Files:** scripts/startapp.sh, scripts/startapp.cmd
-
-> The PostgreSQL startup scripts hard-code the password as POSTGRES_PASSWORD=postgres (scripts/startapp.sh line 11 and scripts/startapp.cmd line 9) for the database container's inbound authentication.
-
-### CWE-798: Use of Hard-coded Credentials
-
-- **Category:** Credentials & Secrets
-- **Severity:** optional
-- **Story Points:** 5
-- **Files:** scripts/startapp.sh, scripts/startapp.cmd
-
-> The PostgreSQL username and password are hard-coded together for container startup: POSTGRES_USER=postgres and POSTGRES_PASSWORD=postgres (scripts/startapp.sh lines 10-11 and scripts/startapp.cmd line 9).
-
-### CWE-22: Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')
-
-- **Category:** File & Path Security
-- **Severity:** optional
-- **Story Points:** 8
-- **Files:** web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java, web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java
-
-> LocalFileStorageService resolves external names and keys directly under rootLocation without verifying the normalized result remains beneath the restricted directory. Upload uses originalFilename at lines 89-95, and get/delete use path variables as keys at lines 109-129; S3Controller exposes these operations through /view/{key} and /delete/{key} at lines 80-99.
-
-### CWE-23: Relative Path Traversal
-
-- **Category:** File & Path Security
-- **Severity:** optional
-- **Story Points:** 5
-- **Files:** web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java
-
-> getObject, deleteObject, and thumbnail deletion at lines 109-129 call rootLocation.resolve(key) and do not normalize and enforce a rootLocation containment check. An external key containing relative traversal sequences can therefore resolve outside the storage directory.
-
-### CWE-36: Absolute Path Traversal
-
-- **Category:** File & Path Security
-- **Severity:** optional
-- **Story Points:** 5
-- **Files:** web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java
-
-> The upload filename and get/delete keys are passed to Path.resolve at lines 94, 110, 120, and 129. Java Path.resolve treats an absolute external path as overriding rootLocation, and no absolute-path or containment validation is performed.
-
-### CWE-434: Unrestricted Upload of File with Dangerous Type
-
-- **Category:** File & Path Security
-- **Severity:** mandatory
-- **Story Points:** 8
-- **Files:** web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java, web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java, web/src/main/java/com/microsoft/migration/assets/service/AwsS3Service.java, worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java
-
-> The upload endpoint accepts any MultipartFile without an allowed extension or image/MIME allowlist. The file is stored by LocalFileStorageService or AwsS3Service and a processing message is emitted; AbstractFileProcessingService then automatically reads it with ImageIO.read and writes a thumbnail.
-
-### CWE-99: Improper Control of Resource Identifiers ('Resource Injection')
-
-- **Category:** Injection Attacks
-- **Severity:** potential
-- **Story Points:** 3
-- **Files:** web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java, worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java, web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java
-
-> The externally controlled path variable key is used to construct and manipulate local file paths without confirming that the resolved path remains beneath rootLocation. In LocalFileStorageService, getObject() and deleteObject() call rootLocation.resolve(key) at lines 110 and 120, and LocalFileProcessingService uses rootLocation.resolve(key) for download and thumbnail paths at lines 38 and 47. S3Controller exposes key through @PathVariable and passes it to getObject/deleteObject at lines 80 and 97.

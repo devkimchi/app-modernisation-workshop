@@ -1,25 +1,18 @@
 {
-  "GeneratedAt": "2026-11-23T02:19:07.6219267Z",
-  "ProjectPath": "C:\\Users\\appmoduser\\.copilot\\repos\\copilot-worktrees\\app-modernisation-workshop\\justinyoo-lab-didactic-guacamole\\java",
+  "GeneratedAt": "2026-12-15T15:49:59.1519050Z",
+  "ProjectPath": "/Users/justinyoo/dev/copilot-worktrees/app-modernisation-workshop/justinyoo-refactored-invention/java",
   "Summary": {
-    "TotalFindings": 92,
+    "TotalFindings": 79,
     "CveCount": 79,
-    "CweCount": 13,
+    "CweCount": 0,
     "BySeverity": {
-      "optional": 6,
-      "potential": 6,
-      "mandatory": 80
+      "mandatory": 79
     },
     "ByCategory": {
-      "Code Quality": 4,
-      "Concurrency \u0026 Synchronization": 2,
-      "Credentials \u0026 Secrets": 2,
-      "File \u0026 Path Security": 4,
-      "Injection Attacks": 1,
       "CVE": 79
     },
-    "TotalRulesAssessed": 59,
-    "RulesPassed": 46
+    "TotalRulesAssessed": 0,
+    "RulesPassed": 0
   },
   "CveFindings": [
     {
@@ -1028,172 +1021,5 @@
       "Explanation": "[CVE-2026-42198](https://github.com/advisories/GHSA-98qh-xjc8-98pq): pgjdbc: Unbounded PBKDF2 iterations in SCRAM authentication allows CPU exhaustion DoS\n\nSeverity: HIGH\n\nAffected dependencies:\n  - org.postgresql:postgresql:42.3.8 (declared at web/pom.xml:62, worker/pom.xml:51)\n\nRecommended fix:\n  - Upgrade org.postgresql:postgresql to 42.7.11 or later"
     }
   ],
-  "CweFindings": [
-    {
-      "Id": "CWE-477",
-      "Name": "Use of Obsolete Function",
-      "Category": "Code Quality",
-      "Severity": "optional",
-      "StoryPoint": 1,
-      "Description": "The code uses deprecated or obsolete functions, which suggests that the code has not been actively reviewed or maintained.",
-      "Files": [
-        "web/src/main/java/com/microsoft/migration/assets/config/WebMvcConfig.java"
-      ],
-      "Explanation": "The WebMvcConfigurer implementation in WebMvcConfig extends deprecated WebMvcConfigurerAdapter, and its nested interceptor extends deprecated HandlerInterceptorAdapter."
-    },
-    {
-      "Id": "CWE-681",
-      "Name": "Incorrect Conversion between Numeric Types",
-      "Category": "Code Quality",
-      "Severity": "potential",
-      "StoryPoint": 3,
-      "Description": "When converting from one data type to another, such as long to integer, data can be omitted or translated in a way that produces unexpected values. When the resulting values are used in a sensitive context, then dangerous behaviors may occur.",
-      "Files": [
-        "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java"
-      ],
-      "Explanation": "In generateThumbnail, double-derived thumbnail dimensions are converted directly to int using (int) (maxDimension / aspectRatio) and (int) (maxDimension * aspectRatio). Extreme aspect ratios can truncate the result to zero, which is then passed to scaling and BufferedImage operations as an invalid dimension."
-    },
-    {
-      "Id": "CWE-682",
-      "Name": "Incorrect Calculation",
-      "Category": "Code Quality",
-      "Severity": "potential",
-      "StoryPoint": 5,
-      "Description": "The product performs a calculation that generates incorrect or unintended results that are later used in security-critical decisions or resource management.",
-      "Files": [
-        "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java"
-      ],
-      "Explanation": "The generateThumbnail dimension calculation can yield zero-width or zero-height values for extreme image aspect ratios, after which progressiveScaling and scaleImage perform resource operations with invalid dimensions."
-    },
-    {
-      "Id": "CWE-772",
-      "Name": "Missing Release of Resource after Effective Lifetime",
-      "Category": "Code Quality",
-      "Severity": "potential",
-      "StoryPoint": 3,
-      "Description": "The product does not release a resource after its effective lifetime has ended, i.e., after the resource is no longer needed.",
-      "Files": [
-        "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java"
-      ],
-      "Explanation": "generateThumbnail creates ImageOutputStream resources and closes them only in the normal success path after write and dispose operations. If writer setup or image writing throws, the stream and writer resources are not released by a try-with-resources or finally block."
-    },
-    {
-      "Id": "CWE-662",
-      "Name": "Improper Synchronization",
-      "Category": "Concurrency \u0026 Synchronization",
-      "Severity": "potential",
-      "StoryPoint": 8,
-      "Description": "The product utilizes multiple threads or processes to allow temporary access to a shared resource that can only be exclusive to one process at a time, but it does not properly synchronize these actions, which might cause simultaneous accesses of this resource by multiple threads or processes.",
-      "Files": [
-        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
-        "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java"
-      ],
-      "Explanation": "LocalFileStorageService.uploadObject() and deleteObject() (lines 95 and 124) overwrite or delete shared files under rootLocation while the web application is serving requests concurrently. LocalFileProcessingService.uploadThumbnail() (line 49) writes to the same rootLocation filename space without synchronization, so concurrent thumbnail writes, original uploads, and deletions can access the same exclusive file path simultaneously."
-    },
-    {
-      "Id": "CWE-820",
-      "Name": "Missing Synchronization",
-      "Category": "Concurrency \u0026 Synchronization",
-      "Severity": "potential",
-      "StoryPoint": 8,
-      "Description": "The product utilizes a shared resource in a concurrent manner but does not attempt to synchronize access to the resource.",
-      "Files": [
-        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
-        "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java"
-      ],
-      "Explanation": "Concurrent web requests use Files.copy(..., REPLACE_EXISTING) and Files.delete() on shared local storage paths (LocalFileStorageService lines 95 and 124), and the worker service writes thumbnails to derived paths (LocalFileProcessingService line 49) without any lock or synchronization mechanism."
-    },
-    {
-      "Id": "CWE-259",
-      "Name": "Use of Hard-coded Password",
-      "Category": "Credentials \u0026 Secrets",
-      "Severity": "optional",
-      "StoryPoint": 5,
-      "Description": "The product contains a hard-coded password, which it uses for its own inbound authentication or for outbound communication to external components.",
-      "Files": [
-        "scripts/startapp.sh",
-        "scripts/startapp.cmd"
-      ],
-      "Explanation": "The PostgreSQL startup scripts hard-code the password as POSTGRES_PASSWORD=postgres (scripts/startapp.sh line 11 and scripts/startapp.cmd line 9) for the database container\u0027s inbound authentication."
-    },
-    {
-      "Id": "CWE-798",
-      "Name": "Use of Hard-coded Credentials",
-      "Category": "Credentials \u0026 Secrets",
-      "Severity": "optional",
-      "StoryPoint": 5,
-      "Description": "The product contains hard-coded credentials, such as a password or cryptographic key.",
-      "Files": [
-        "scripts/startapp.sh",
-        "scripts/startapp.cmd"
-      ],
-      "Explanation": "The PostgreSQL username and password are hard-coded together for container startup: POSTGRES_USER=postgres and POSTGRES_PASSWORD=postgres (scripts/startapp.sh lines 10-11 and scripts/startapp.cmd line 9)."
-    },
-    {
-      "Id": "CWE-22",
-      "Name": "Improper Limitation of a Pathname to a Restricted Directory (\u0027Path Traversal\u0027)",
-      "Category": "File \u0026 Path Security",
-      "Severity": "optional",
-      "StoryPoint": 8,
-      "Description": "The product uses external input to construct a pathname that is intended to identify a file or directory that is located underneath a restricted parent directory, but the product does not properly neutralize special elements within the pathname that can cause the pathname to resolve to a location that is outside of the restricted directory.",
-      "Files": [
-        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
-        "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java"
-      ],
-      "Explanation": "LocalFileStorageService resolves external names and keys directly under rootLocation without verifying the normalized result remains beneath the restricted directory. Upload uses originalFilename at lines 89-95, and get/delete use path variables as keys at lines 109-129; S3Controller exposes these operations through /view/{key} and /delete/{key} at lines 80-99."
-    },
-    {
-      "Id": "CWE-23",
-      "Name": "Relative Path Traversal",
-      "Category": "File \u0026 Path Security",
-      "Severity": "optional",
-      "StoryPoint": 5,
-      "Description": "The product uses external input to construct a pathname that should be within a restricted directory, but it does not properly neutralize sequences such as .. that can resolve to a location that is outside of that directory.",
-      "Files": [
-        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
-      ],
-      "Explanation": "getObject, deleteObject, and thumbnail deletion at lines 109-129 call rootLocation.resolve(key) and do not normalize and enforce a rootLocation containment check. An external key containing relative traversal sequences can therefore resolve outside the storage directory."
-    },
-    {
-      "Id": "CWE-36",
-      "Name": "Absolute Path Traversal",
-      "Category": "File \u0026 Path Security",
-      "Severity": "optional",
-      "StoryPoint": 5,
-      "Description": "The product uses external input to construct a pathname that should be within a restricted directory, but it does not properly neutralize absolute path sequences such as /abs/path that can resolve to a location that is outside of that directory.",
-      "Files": [
-        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
-      ],
-      "Explanation": "The upload filename and get/delete keys are passed to Path.resolve at lines 94, 110, 120, and 129. Java Path.resolve treats an absolute external path as overriding rootLocation, and no absolute-path or containment validation is performed."
-    },
-    {
-      "Id": "CWE-434",
-      "Name": "Unrestricted Upload of File with Dangerous Type",
-      "Category": "File \u0026 Path Security",
-      "Severity": "mandatory",
-      "StoryPoint": 8,
-      "Description": "The product allows the upload or transfer of dangerous file types that are automatically processed within its environment.",
-      "Files": [
-        "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java",
-        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
-        "web/src/main/java/com/microsoft/migration/assets/service/AwsS3Service.java",
-        "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java"
-      ],
-      "Explanation": "The upload endpoint accepts any MultipartFile without an allowed extension or image/MIME allowlist. The file is stored by LocalFileStorageService or AwsS3Service and a processing message is emitted; AbstractFileProcessingService then automatically reads it with ImageIO.read and writes a thumbnail."
-    },
-    {
-      "Id": "CWE-99",
-      "Name": "Improper Control of Resource Identifiers (\u0027Resource Injection\u0027)",
-      "Category": "Injection Attacks",
-      "Severity": "potential",
-      "StoryPoint": 3,
-      "Description": "The product receives input from an upstream component, but it does not restrict or incorrectly restricts the input before it is used as an identifier for a resource that may be outside the intended sphere of control.",
-      "Files": [
-        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
-        "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
-        "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java"
-      ],
-      "Explanation": "The externally controlled path variable key is used to construct and manipulate local file paths without confirming that the resolved path remains beneath rootLocation. In LocalFileStorageService, getObject() and deleteObject() call rootLocation.resolve(key) at lines 110 and 120, and LocalFileProcessingService uses rootLocation.resolve(key) for download and thumbnail paths at lines 38 and 47. S3Controller exposes key through @PathVariable and passes it to getObject/deleteObject at lines 80 and 97."
-    }
-  ]
+  "CweFindings": []
 }

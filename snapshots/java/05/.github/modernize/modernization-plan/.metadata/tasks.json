@@ -1,76 +1,43 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Ordered modernization tasks for assets-manager. Downstream work is gated on all declared dependencies succeeding.",
+  "$schema": "./tasks-schema.json",
+  "description": "Java ACA workshop modernization tasks (sequential gates)",
   "tasks": [
     {
-      "type": "setupBaseline",
-      "id": "001-setup-java8-baseline",
-      "description": "Strengthen and validate web/worker behavior tests on Java 8 before migration. Assessment findings covered by baseline assertions: File system - Java NIO; Local JDBC Calls; Localhost Usage. This captures existing behavior and does not claim to remediate those findings.",
-      "requirements": "Snapshot the Java application workspace before any source changes. Use the Java 8 selection script and Maven Wrapper. Add missing web tests and strengthen the worker tests for current upload/list/view/delete behavior, async thumbnail processing, message handling, and profile differences. Record the frozen behavior specification, test data, and infra-decision-table; set every external dependency to mock for this plan. Verify dev uploads do not write image metadata and non-dev/S3 processing does write and retrieve it. Record Java version, Maven exit code, actual test count, and any failures; no skipped/deleted tests count as passing. Use the create-test-baseline guidance.",
-      "dependencies": [],
-      "status": "success",
-      "taskSummary": "Captured Java 8 frozen behavior baseline via create-test-baseline skill. Selected JDK 8 and ran mvnw clean test (exit 0, 6/6 existing worker tests pass). Added frozen test-case specs (18 web cases, 8 worker cases), externalized test data, and infra-decision-tables (mock) for web/worker without touching src/main. Verified dev profile omits image_metadata writes while non-dev/S3 path writes and reads it. Committed as e68e64d.",
+      "type": "transform",
+      "id": "001-transform-java8-test-baseline",
+      "description": "Java 8 환경에서 현재 web/worker 동작을 고정하는 테스트를 보강하고 실제 실행 결과를 기준선으로 기록한다.",
+      "reason": "JDK 25 업그레이드 후 회귀를 판단할 기준이 필요하다. 현재 테스트는 worker의 S3FileProcessingServiceTest뿐이고 web 테스트는 없다.",
+      "requirements": "JDK 선택: macOS/Linux `source ../scripts/use-java.sh --jdk 8`, Windows PowerShell 7 `. ../scripts/use-java.ps1 -Jdk 8`를 같은 셸에서 먼저 실행하고 Maven Wrapper(`./mvnw`)로 검증하며 JDK/Maven 버전, 종료 코드, 실제 테스트 수를 기록한다. 변경 대상: `web/src/test/java/**`(신규), `worker/src/test/java/**`(보강), 필요 시 `web/pom.xml`, `worker/pom.xml`의 테스트 범위 의존성만. 운영 코드는 테스트 가능성 확보에 필수인 경우를 제외하고 수정하지 않는다. 보존할 동작: (1) dev 프로필 LocalFileStorageService 업로드/목록/조회/삭제와 DB 메타데이터 미기록, (2) 비dev 프로필 AwsS3Service 경로의 DB 기록·조회(별도 이전 대상으로 구분해 기록), (3) web의 메시지 발행과 `backup` 프로필 BackupMessageProcessor 재큐 동작, (4) worker의 AbstractFileProcessingService 썸네일 처리, 실패 시 requeue=false(dead-letter) 거부, 중복 메시지 처리, LocalFileProcessingService(dev)와 S3FileProcessingService(!dev) 차이, (5) 컨트롤러 화면/응답. 외부 서비스(RabbitMQ, S3, PostgreSQL)는 모킹 또는 임시 디렉터리로 대체하고 AWS 접근과 외부 서비스 설치는 하지 않는다. 테스트를 삭제하거나 @Disabled로 건너뛰지 않는다. 실행: `./mvnw -B clean test`. 결과(종료 코드, 모듈별 실행/실패/건너뜀 수)를 `.github/modernize/modernization-plan/baseline-java8-results.md`에 기록한다. 중단 기준: 기존 동작을 재현하는 테스트가 실패하면 운영 코드 변경 없이 원인을 기록하고 중단한다. 복구: 이 작업의 테스트 파일/문서 변경만 `git restore`/삭제로 되돌린다. 이 작업의 검증(빌드와 단위 테스트의 실제 종료 코드와 테스트 수)이 실패하면 후속 작업을 시작하지 않는다. ",
       "successCriteria": {
         "passBuild": "true",
         "passUnitTests": "true"
       },
-      "successCriteriaStatus": {
-        "passBuild": "true",
-        "passUnitTests": "true"
-      }
+      "skills": [],
+      "status": "success",
+      "summary": "51 tests (web 30, worker 21) pass on JDK 8; baseline recorded."
     },
     {
       "type": "upgrade",
-      "id": "002-upgrade-jdk25-spring-boot-4",
-      "description": "Upgrade the application from JDK 8/Spring Boot 2.7.18 to stable JDK 25/Spring Boot 4.1.2, including compatibility-driven framework and library changes. Assessment issues addressed: Spring Boot Version Has Reached the End of OSS Support; Spring Framework Version Has Reached the End of OSS Support; The java.annotation (Common Annotations) module has been removed from OpenJDK 11; Java Version is not the latest LTS.",
-      "reason": "The current Java 8 and Spring Boot 2.7.18 baseline is incompatible with the required JDK 25 target and the supported framework baseline.",
-      "requirements": "Run only after the Java 8 baseline passes. Use stable JDK 25 (never EA) and Spring Boot 4.1.2 as approved by the rulebook and user. Verify Java, Spring Framework/Jakarta, Maven plugin, and direct/transitive library compatibility using supported release/BOM information. Upgrade only dependencies necessary for compatibility; document version evidence and breaking changes. Use execute-java-upgrade-task guidance. Run the Maven Wrapper build and local regression suite under JDK 25 for both modules; record Java version, exit code, and actual test count. Do not proceed to service migration if any check fails.",
+      "id": "002-upgrade-jdk25-springboot4",
+      "description": "Java 8/Spring Boot 2.7.18에서 정식 JDK 25와 Spring Boot 4.1.2(Spring Framework 7, Jakarta EE)로 업그레이드하고 로컬 회귀 테스트로 기준선과 동일함을 확인한다.",
+      "reason": "Addresses issues: Spring Boot Version Has Reached the End of OSS Support, Spring Framework Version Has Reached the End of OSS Support, The java.annotation (Common Annotations) module has been removed from OpenJDK 11, Java Version is not the latest LTS.",
+      "requirements": "버전 근거: Java 25(정식 GA만, EA 금지)와 Spring Boot 4.x/Spring Framework 7.x는 Boot 4.x의 최소·최대 Java가 25인 호환표와 rulebook targets.md(Spring Boot 4.1.2)에 근거한다. 시작 시 Maven Central에서 4.1.2의 실제 존재와 정식 릴리스 여부, 오픈소스 지원 상태(유료 저장소 불필요)를 확인하고 존재하지 않거나 호환되지 않으면 변경하지 않고 중단하여 다른 안정 버전과 근거를 제시해 승인을 받는다. 변경 파일: `pom.xml`(parent 4.1.2, java.version 25), `web/pom.xml`, `worker/pom.xml`(스타터명 변경, AWS SDK 2.25.13을 JDK 25 호환 최신 안정 버전으로 갱신(Azure 이전 전까지 유지), Lombok은 JDK 25 지원 버전, devtools/configuration-processor 확인), `javax.persistence`→`jakarta.persistence`, `javax.annotation`→`jakarta.annotation`(web LocalFileStorageService, worker LocalFileProcessingService, 각 ImageMetadata), Jackson 3 변경에 따른 `Jackson2JsonMessageConverter`와 `jackson-databind` 사용부(RabbitConfig, 메시지 모델), `application.properties`(Hibernate 7에서 불필요한 `hibernate.dialect` 제거 등 폐지 속성), Thymeleaf 템플릿 호환 확인. 호환성 확인 대상: Spring Data JPA/Hibernate 7, spring-amqp(마지막 RabbitMQ 단계), PostgreSQL JDBC(Boot 관리 버전), Thymeleaf, Lombok, AWS SDK v2. 동작 보존: web/worker 화면·업로드·파일 조회·비동기 썸네일, dev/비dev(S3) 프로필 차이, backup 프로필, 메시지 재시도/dead-letter 의미. JDK 선택: macOS/Linux `source ../scripts/use-java.sh --jdk 25`, Windows PowerShell 7 `. ../scripts/use-java.ps1 -Jdk 25`를 같은 셸에서 먼저 실행하고 Maven Wrapper(`./mvnw`)로 검증하며 JDK/Maven 버전, 종료 코드, 실제 테스트 수를 기록한다. 실행: `./mvnw -B clean test`. 001의 테스트를 삭제·완화하지 않고 동일하게 통과해야 하며 001 기준선과 테스트 수를 비교해 기록한다(`upgrade-jdk25-results.md`). 중단 기준: 001 대비 실패/테스트 수 감소, Boot 4.1.2 부재 또는 필수 라이브러리 비호환. 복구: 업그레이드 커밋을 되돌리고 JDK 8 기준선으로 재검증한다. 이 작업의 검증(빌드와 단위 테스트의 실제 종료 코드와 테스트 수)이 실패하면 후속 작업을 시작하지 않는다. ",
       "dependencies": [
-        "001-setup-java8-baseline"
+        "001-transform-java8-test-baseline"
       ],
-      "status": "success",
-      "taskSummary": "Upgraded parent/web/worker poms from Spring Boot 2.7.18/Java 8 to Spring Boot 4.1.2 (BOM-managed Spring Framework 7.0.10, Jakarta EE 11, Lombok 1.18.48, PostgreSQL driver 42.7.14) on stable Temurin JDK 25.0.5.1 (GA, not EA). Migrated javax.persistence/javax.annotation/javax.servlet usages to jakarta.*, replaced removed WebMvcConfigurerAdapter/HandlerInterceptorAdapter with WebMvcConfigurer/HandlerInterceptor, updated SimpleRabbitListenerContainerFactoryConfigurer\u0027s relocated autoconfigure package, and added explicit Lombok annotationProcessorPaths (required by JDK 23\u002B disabling implicit annotation-processor discovery). AWS SDK v2 S3 dependency required no change. mvnw clean test: exit 0, 6/6 tests passed (worker module, same count as Java 8 baseline), 0 failures/errors/skipped; web module still has no test sources (unchanged from baseline).",
       "successCriteria": {
         "passBuild": "true",
         "passUnitTests": "true"
       },
-      "successCriteriaStatus": {
-        "passBuild": "true",
-        "passUnitTests": "true"
-      }
+      "status": "success",
+      "summary": "JDK 25 + Spring Boot 4.1.2; 51 tests pass."
     },
     {
       "type": "transform",
-      "id": "003-transform-postgresql-flexible-server",
-      "description": "Move web/worker PostgreSQL connectivity to Azure Database for PostgreSQL Flexible Server with managed identity. Assessment issues addressed: Local JDBC Calls; Localhost Usage.",
-      "reason": "The current JDBC configuration points to a local PostgreSQL instance and uses local credentials.",
-      "requirements": "Use managed identity for database authentication over TLS and least privilege. Keep the application database principal and its database grants distinct from ARM roles and identify the migration operator separately. Do not store credentials in code, config, or Git. Preserve existing entities, repository operations, and S3-path metadata behavior. Include unit tests for datasource configuration and repository-facing behavior; do not change or migrate a live database. Stop on failed tests.",
-      "dependencies": [
-        "002-upgrade-jdk25-spring-boot-4"
-      ],
-      "status": "success",
-      "skills": [
-        {
-          "name": "migration-mi-postgresql",
-          "location": "builtin"
-        }
-      ],
-      "successCriteria": {
-        "passBuild": "true",
-        "passUnitTests": "true"
-      }
-    },
-    {
-      "type": "transform",
-      "id": "004-transform-rabbitmq-servicebus",
-      "description": "Move web/worker messaging from RabbitMQ to Azure Service Bus with managed identity. Assessment issues addressed: Localhost Usage; CVE-2026-69220; CVE-2026-69219; CVE-2026-63337; CVE-2026-75516 (verify each dependency finding before remediation).",
-      "reason": "The current applications connect to a local RabbitMQ broker and use RabbitMQ client libraries.",
-      "requirements": "Use managed identity, TLS, and least-privilege sender/receiver permissions. Preserve message contract and processing behavior, including duplicate delivery handling, acknowledgement, retry, dead-letter, and graceful shutdown. Do not introduce connection strings or secrets in source/config/Git. Add producer and consumer unit tests for success, duplicate, retry, dead-letter, and shutdown paths. Do not connect to or provision a real broker; stop on failed tests.",
-      "dependencies": [
-        "003-transform-postgresql-flexible-server"
-      ],
-      "status": "success",
-      "taskSummary": "Migrated web/worker messaging from RabbitMQ (Spring AMQP) to Azure Service Bus with managed identity. Removed spring-boot-starter-amqp (remediating CVE-2026-69220/69219/63337/75516); added spring-cloud-azure-starter \u002B spring-messaging-azure-servicebus. RabbitTemplate to ServiceBusTemplate for producers; @RabbitListener to @ServiceBusListener with manual ServiceBusReceivedMessageContext ack/complete/deadLetter/abandon preserving original requeue semantics. No connection strings/secrets; namespace externalized via env var. Omitted ServiceBusAdministrationClient bean to honor least-privilege (documented deviation). Added producer/consumer unit tests for success, duplicate, retry, dead-letter, and shutdown paths plus ServiceBusConfigurationTest. Full mvnw clean test passed, 0 failures. Committed as ecd692d.",
+      "id": "003-transform-rabbitmq-to-servicebus",
+      "description": "RabbitMQ(AMQP)를 Azure Service Bus로 이전하고 관리 ID 인증과 메시지 처리 동작을 유지하며 단위 테스트를 추가한다.",
+      "reason": "Addresses: RabbitMQ 의존(spring-boot-starter-amqp, RabbitConfig, @RabbitListener)의 Azure Service Bus 이전 요구.",
+      "requirements": "대상: web과 worker의 `RabbitConfig`, `AbstractFileProcessingService`, `BackupMessageProcessor`, 메시지 발행부(AwsS3Service/LocalFileStorageService 등), 두 모듈 `pom.xml`, `application.properties`. Spring Cloud Azure는 Spring Boot 4.1.2와 호환되는 릴리스 트레인을 Microsoft 호환표로 확인하여 선택한다(근거 기록, 비호환 시 중단). 인증은 `DefaultAzureCredential` 기반 관리 ID(연결 문자열·키 금지; 클라이언트 ID는 환경 변수로 주입). 큐 이름 `image-processing` 유지. 유지할 동작: 중복 수신(멱등 처리/PEEK_LOCK), 재시도(최대 전달 횟수), 실패 시 abandon→dead-letter 큐 이동(기존 requeue=false→DLX 의미), 종료 시 진행 중 메시지 완료 후 graceful shutdown, backup 프로필 재큐 동작. 최소 권한: web은 Azure Service Bus Data Sender, worker는 Data Receiver(필요 시 backup용 Receiver)만 필요함을 문서화(역할 부여는 Bicep 작업). 단위 테스트: 발행/수신/실패 시 dead-letter/중복 수신/종료 처리를 모킹으로 검증하고 Azure 연결 없이 실행. 실행은 JDK 25 `./mvnw -B clean test`. 이전 단계 테스트를 삭제·완화하지 않는다. 중단: 회귀 실패 시 후속 작업 금지. 복구: 이 작업 변경만 되돌린다. 실제 Azure 리소스 호출은 하지 않는다. 이 작업의 검증(빌드와 단위 테스트의 실제 종료 코드와 테스트 수)이 실패하면 후속 작업을 시작하지 않는다. ",
       "skills": [
         {
           "name": "migration-amqp-rabbitmq-servicebus",
@@ -81,72 +48,88 @@
           "location": "builtin"
         }
       ],
+      "dependencies": [
+        "002-upgrade-jdk25-springboot4"
+      ],
       "successCriteria": {
         "passBuild": "true",
         "passUnitTests": "true"
       },
-      "successCriteriaStatus": {
-        "passBuild": "true",
-        "passUnitTests": "true"
-      }
+      "status": "success",
+      "summary": "Service Bus with managed identity; 62 tests pass."
     },
     {
       "type": "transform",
-      "id": "005-transform-dev-local-files-to-private-blob",
-      "description": "Move dev-profile local file storage to private Azure Blob Storage while preserving profile behavior. Assessment issues addressed: File system - Java NIO; CWE-22: Improper Limitation of a Pathname to a Restricted Directory; CWE-23: Relative Path Traversal; CWE-36: Absolute Path Traversal (validate reported security findings before remediation).",
-      "reason": "The dev implementation reads and writes files through local Java NIO paths, which are not durable across container instances.",
-      "requirements": "Replace local filesystem persistence with private Blob operations using managed identity and least privilege. Keep the dev profile\u0027s intentional behavior of not recording upload metadata in the database. Preserve upload, list, view, delete, and thumbnail behavior without public access or indefinite SAS URLs. Add unit tests for path/key validation, missing objects, and Blob interactions using mocks. This task covers the local-file-to-Blob requirement; there is no supported exact local-files-to-Blob skill, so use the user\u0027s stated requirements. Do not migrate existing local files.",
-      "dependencies": [
-        "004-transform-rabbitmq-servicebus"
+      "id": "004-transform-postgresql-to-flexible-server",
+      "description": "PostgreSQL 연결을 Azure Database for PostgreSQL Flexible Server와 Microsoft Entra 관리 ID 인증(TLS)으로 전환하고 스키마 관리 방식을 정리한다.",
+      "reason": "Addresses issues: Local JDBC Calls, Localhost Usage.",
+      "requirements": "대상: web/worker `application.properties`(localhost 및 평문 DB 자격 증명 제거, 환경 변수 주입, TLS `sslmode=verify-full`), 두 모듈 `pom.xml`, `ImageMetadata` 엔티티/리포지토리. 비밀번호를 코드·설정·Git에 두지 않는다. 운영에서는 `spring.jpa.hibernate.ddl-auto`를 `none`/`validate`로 바꿔 스키마 변경을 앱이 하지 않게 하고 로컬 개발 프로필의 동작은 보존한다. DB 내부 보안 주체와 권한은 ARM 역할과 구분하며 앱 코드는 이를 생성하지 않는다. dev 프로필은 DB 메타데이터를 기록하지 않는 기존 동작 유지, 비dev(S3 처리) 경로의 DB 기록·조회는 별도 이전 대상으로 구분하고 유지. 단위 테스트: 설정 바인딩, 리포지토리 슬라이스(H2 등 로컬 대체 또는 모킹), 프로필별 동작. 실제 DB 변경과 데이터 이전은 수행하지 않는다. JDK 25 `./mvnw -B clean test`. 이 작업의 검증(빌드와 단위 테스트의 실제 종료 코드와 테스트 수)이 실패하면 후속 작업을 시작하지 않는다. ",
+      "skills": [
+        {
+          "name": "migration-mi-postgresql",
+          "location": "builtin"
+        }
       ],
-      "status": "success",
-      "taskSummary": "Migrated dev-profile local filesystem storage (Java NIO) in web/worker to private Azure Blob Storage via managed identity (spring-cloud-azure-starter-storage-blob). Added BlobFileStorageService/BlobFileProcessingService, BlobKeyValidator (mitigates CWE-22/23/36), and BlobStorageConfig (private container, no SAS URLs). Preserved dev no-metadata behavior and upload/list/view/delete/thumbnail semantics. Added new unit tests (BlobKeyValidatorTest, BlobFileStorageServiceTest, BlobFileProcessingServiceTest, BlobStorageConfigurationTest), all mocked. Full mvnw clean verify passed. Committed as 975f3c8/e007eee.",
-      "skills": [],
+      "dependencies": [
+        "003-transform-rabbitmq-to-servicebus"
+      ],
       "successCriteria": {
         "passBuild": "true",
         "passUnitTests": "true"
       },
-      "successCriteriaStatus": {
-        "passBuild": "true",
-        "passUnitTests": "true"
-      }
+      "status": "success",
+      "summary": "Passwordless Entra PostgreSQL JDBC; 66 tests pass."
     },
     {
       "type": "transform",
-      "id": "006-transform-s3-to-private-blob",
-      "description": "Move the non-dev S3 storage path to private Azure Blob Storage. Assessment issues addressed: File system - Java NIO (worker temporary-file processing); CWE-99: Improper Control of Resource Identifiers (\u0027Resource Injection\u0027) where confirmed.",
-      "reason": "AWS S3 and its credentials are not the approved target storage for the modernized application.",
-      "requirements": "Replace S3 SDK operations with Azure Blob operations authenticated by managed identity and narrowly scoped data-plane permissions. Preserve non-dev upload, file listing/retrieval/deletion, original and thumbnail keys, and PostgreSQL metadata write/read behavior. Keep the dev-profile no-metadata behavior separate. Do not expose Blob objects or use indefinite SAS URLs. Add unit tests for success/error cases using mocks. Do not access AWS or migrate S3 data; those require separate approval.",
-      "dependencies": [
-        "005-transform-dev-local-files-to-private-blob"
-      ],
-      "status": "success",
-      "taskSummary": "Migrated non-dev object-storage path in web/worker from AWS S3 SDK to Azure Blob Storage with managed identity, reusing the shared BlobContainerClient bean from task 005. Replaced AwsS3Service/AwsS3Config and S3FileProcessingService/AwsS3Config with AzureBlobService/AzureBlobFileProcessingService. Preserved non-dev image_metadata write/read behavior, original/thumbnail key conventions, and PostgreSQL semantics. Removed all AWS SDK dependencies/properties. Fixed a CWE-99 resource-injection gap via BlobKeyValidator sanitization before UUID-prefixing. Added AzureBlobServiceTest (16 cases) and AzureBlobFileProcessingServiceTest (9 cases). Full build: web 62 tests, worker 51 tests, 0 failures. Committed as abbdb2b.",
+      "id": "005-transform-storage-to-private-blob",
+      "description": "로컬 파일(dev)과 Amazon S3 저장소를 비공개 Azure Blob Storage로 이전하고 관리 ID 인증과 파일 조회/썸네일 동작을 유지한다.",
+      "reason": "Addresses issues: File system - Java NIO(로컬 파일 저장), 그리고 S3 SDK 의존(AwsS3Service, AwsS3Config, S3FileProcessingService, StorageUtil).",
+      "requirements": "대상: web `StorageService`/`AwsS3Service`/`LocalFileStorageService`/`AwsS3Config`/`S3Controller`/`StorageConstants`, worker `AbstractFileProcessingService`/`S3FileProcessingService`/`LocalFileProcessingService`/`StorageUtil`/`AwsS3Config`, 두 모듈 `pom.xml`과 설정. `aws.accessKey/secretKey` 제거(비밀정보 금지), AWS 접근과 S3 데이터 이전은 하지 않는다(별도 승인 필요, 참가자 절차로 분리). 인증은 관리 ID(`DefaultAzureCredential`), 컨테이너는 비공개(익명 접근 없음)이며 무기한 SAS URL로 우회하지 않는다. 파일 조회는 기존 URL/엔드포인트 동작을 유지하기 위해 앱을 경유한 스트리밍 또는 짧은 유효기간의 사용자 위임 SAS만 허용한다. 기존 dev/비dev 프로필 차이(로컬 파일 vs 원격 저장소, DB 기록 차이)를 보존하되 저장소 구현은 Blob으로 통일할지 로컬 개발용 구현을 유지할지 코드 분석 후 기록한다. 최소 권한: web은 Storage Blob Data Contributor(업로드/삭제), worker는 필요한 범위의 Blob Data Contributor로 문서화. 단위 테스트: 업로드/목록/조회/삭제/썸네일 키 규칙/존재하지 않는 파일을 모킹으로 검증. JDK 25 `./mvnw -B clean test`. 이 작업의 검증(빌드와 단위 테스트의 실제 종료 코드와 테스트 수)이 실패하면 후속 작업을 시작하지 않는다. ",
       "skills": [
         {
           "name": "migration-s3-to-azure-blob-storage",
           "location": "builtin"
         }
       ],
+      "dependencies": [
+        "004-transform-postgresql-to-flexible-server"
+      ],
       "successCriteria": {
         "passBuild": "true",
         "passUnitTests": "true"
       },
-      "successCriteriaStatus": {
+      "status": "success",
+      "summary": "Private Azure Blob via managed identity; 68 tests pass."
+    },
+    {
+      "type": "security",
+      "id": "006-security-cve-remediation",
+      "description": "Azure 연동 코드 완료 후 의존성 CVE를 점검하고 최소 패치 버전으로 수정한다.",
+      "reason": "모든 계획에 필요한 보안 점검. 기존 평가의 보안 결과(.github/modernize/assessment/engines/security)를 참고한다.",
+      "requirements": "모든 모듈 의존성의 CVE를 스캔하고 최소 패치 버전으로 올린다. 주요 버전 상향이 필요하면 영향과 위험을 기록한다. Spring Boot 4.1.2 BOM과 충돌하는 임의 고정은 근거를 기록한다. JDK 25 `./mvnw -B clean test`로 재검증하고 실패 시 후속 작업 금지. 중단 기준: 수정 후 테스트 실패 시 해당 의존성 변경을 되돌린다. 이 작업의 검증(빌드와 단위 테스트의 실제 종료 코드와 테스트 수)이 실패하면 후속 작업을 시작하지 않는다. ",
+      "skills": [
+        {
+          "name": "validate-cves-and-fix",
+          "location": "builtin"
+        }
+      ],
+      "dependencies": [
+        "005-transform-storage-to-private-blob"
+      ],
+      "successCriteria": {
         "passBuild": "true",
         "passUnitTests": "true"
-      }
+      },
+      "status": "success",
+      "summary": "0 CVEs found across 171 deps; 68 tests pass."
     },
     {
       "type": "infrastructure",
-      "id": "007-prepare-bicep-and-db-init",
-      "description": "Prepare Bicep definitions and a separate, reviewable database initialization procedure without creating resources or changing a database. Assessment issues supported by target configuration: Local JDBC Calls; Localhost Usage.",
-      "reason": "The application needs reproducible Azure deployment artifacts and a controlled, separate schema-initialization procedure.",
-      "requirements": "Generate Bicep for Linux Azure Container Apps (separate web and worker workloads), PostgreSQL Flexible Server, Service Bus, private Blob Storage, and managed identity with least-privilege role assignments. Use TLS and keep database principal grants distinct from ARM roles. Prepare a separate schema initialization SQL artifact and execution instructions; do not run it and do not include data migration. Keep secrets out of code/config/Git. Ensure all outputs/configuration avoid localhost assumptions. Validate templates locally only; never provision resources in this task. Assessment issues addressed by configuration: Local JDBC Calls; Localhost Usage.",
-      "dependencies": [
-        "006-transform-s3-to-private-blob"
-      ],
-      "status": "success",
+      "id": "007-infrastructure-bicep-and-db-schema",
+      "description": "Linux Azure Container Apps용 Bicep, 관리 ID/최소 권한 역할 구성과 DB 초기화 SQL(`infra/sql/001-schema.sql`)을 준비한다. 리소스 생성은 하지 않는다.",
+      "reason": "azd, Bicep 기반 배포 산출물 준비.",
+      "requirements": "위치는 앱 루트 `java/infra/`(워크숍 루트의 `infra/`와 구분). 생성 파일: `infra/main.bicep`, `infra/main.parameters.json`, `infra/modules/*.bicep`, `infra/sql/001-schema.sql`, `infra/README.md`(참가자 절차). 리소스: Log Analytics, Container Apps 환경, web/worker Container App(Linux), Azure Container Registry, PostgreSQL Flexible Server(Entra 인증, TLS), Service Bus 네임스페이스와 `image-processing` 큐(dead-letter/최대 전달 횟수 설정), 비공개 Storage 계정·컨테이너(공용 접근 금지). 관리 ID: 기본은 web과 worker에 서로 다른 사용자 할당 관리 ID 연결이며 매개변수(예: `identityMode=userAssigned|systemAssigned`)로 시스템 할당으로 전환 가능해야 한다. 시스템 할당 모드에서는 앱을 레지스트리 설정 없이 먼저 만들고 AcrPull 역할을 부여한 뒤 레지스트리를 설정한다. ARM 역할(최소 권한): ACR=AcrPull, web=Service Bus Data Sender/Blob Data Contributor, worker=Service Bus Data Receiver/Blob Data Contributor. DB 내부 principal과 권한은 ARM 역할과 구분하며 워크숍 스크립트(`../scripts/initialize-java-db-users`, `java-db-grants.sql`)가 처리하므로 Bicep/SQL에 넣지 않는다. `infra/sql/001-schema.sql`: 파일명 고정, `public` 스키마의 테이블과 인덱스만 포함(엔티티 ImageMetadata 기준으로 도출, 로컬 Hibernate DDL 출력과 대조). DB 사용자 생성, GRANT, `pgaadauth_*`, `<...>` 자리 표시자, psql 변수 금지. 비밀정보 파라미터 금지. 검증(로컬, 비배포): `az bicep build`/`bicep build`와 `az bicep lint`로 컴파일과 lint, 두 identityMode 모두 컴파일 확인, SQL 금지 패턴 grep 검사, 가능하면 로컬 PostgreSQL 없이 문법 검토만. `az deployment`/`azd provision`/`azd up`은 실행하지 않는다(provision=false). 중단: Bicep 컴파일 오류 또는 금지 패턴 발견 시 후속 작업 금지. 복구: infra/ 신규 파일 삭제. ",
       "skills": [
         {
           "name": "infrastructure-bicep-generation",
@@ -154,62 +137,32 @@
         }
       ],
       "iacType": "bicep",
-      "provision": false
-    },
-    {
-      "type": "integrationTest",
-      "id": "008-integrationTest-mocked-azure-services",
-      "description": "Build integration tests for migrated Azure services and run post-migration verification. Assessment issue coverage: File system - Java NIO; Local JDBC Calls; Localhost Usage; Spring Boot Version Has Reached the End of OSS Support; Spring Framework Version Has Reached the End of OSS Support.",
-      "reason": "Verify the migrated web/worker workflows across service boundaries without provisioning or using live Azure resources.",
-      "requirements": "Use the frozen baseline test specification and its dependency decision table. Mock all external services; do not use Azure credentials, live endpoints, or provisioned resources. Exercise web upload/list/view/delete, profile-specific metadata behavior, message processing and thumbnail workflow, persistence interactions, duplicate/retry/dead-letter/shutdown cases. Report actual executed/passed/failed counts and explicitly distinguish unexecuted live-Azure checks. Use integration-tests guidance. Any failure blocks security and container-artifact tasks.",
+      "provision": false,
       "dependencies": [
-        "001-setup-java8-baseline",
-        "002-upgrade-jdk25-spring-boot-4",
-        "003-transform-postgresql-flexible-server",
-        "004-transform-rabbitmq-servicebus",
-        "005-transform-dev-local-files-to-private-blob",
-        "006-transform-s3-to-private-blob",
-        "007-prepare-bicep-and-db-init"
+        "006-security-cve-remediation"
       ],
       "status": "success",
-      "taskSummary": "First run: 26/26 planned PostMigrationIT methods executed (18 web \u002B 8 worker), 18 passed, 8 failed. Findings: (1) web path-traversal error message text regressed; (2) web delete-not-found error message text regressed; (3) web oversized-upload now returns 413 instead of 500 (Spring Boot 4/Framework 7 default behavior from approved task 002 upgrade); (4) worker non-dev storageType literal changed from \u0022s3\u0022 to \u0022azure-blob\u0022, diverging from frozen baseline contract; (5) worker TC-WKR-001 thumbnail-size expectation was a pre-existing baseline defect unrelated to migration. User decision: fix (1)(2)(4) in code, re-freeze baseline for (3)(5). Fixes applied (commits 8d27904, c222849). Re-run confirmed: mvnw clean verify BUILD SUCCESS, all unit tests pass, and all 26/26 PostMigrationIT methods (18 web \u002B 8 worker) pass with 0 failures/errors. Gate passed; downstream security and containerization tasks unblocked."
-    },
-    {
-      "type": "security",
-      "id": "009-verify-and-remediate-assessment-findings",
-      "description": "Verify and remediate the assessment\u0027s security findings before container artifact completion. Assessment issues addressed: CWE-434, CWE-662, CWE-820, CWE-682, CWE-681, CWE-772, CWE-99, CWE-22, CWE-259, CWE-798, CWE-23, CWE-36, CWE-477; CVE-2023-6378, CVE-2023-6481, CVE-2022-25857, CVE-2022-1471, CVE-2026-40477, CVE-2026-40478, CVE-2026-41901, CVE-2026-54512, CVE-2026-54513, CVE-2026-91776, CVE-2026-91777, CVE-2025-52999, CVE-2026-68494, CVE-2026-89425, CVE-2024-34750, CVE-2024-38286, CVE-2024-50379, CVE-2024-56337, CVE-2025-24813, CVE-2025-48988, CVE-2025-52520, CVE-2025-53506, CVE-2025-48989, CVE-2025-55752, CVE-2026-24734, CVE-2026-24880, CVE-2026-34487, CVE-2026-34483, CVE-2026-42498, CVE-2026-41293, CVE-2026-43515, CVE-2026-43513, CVE-2026-43512, CVE-2026-41284, CVE-2026-53404, CVE-2026-55276, CVE-2026-55957, CVE-2026-68525, CVE-2026-65182, CVE-2026-65905, CVE-2016-1000027, CVE-2024-22243, CVE-2024-22259, CVE-2024-22262, CVE-2024-38816, CVE-2024-38819, CVE-2026-41842, CVE-2026-41845, CVE-2026-47884, CVE-2026-41849, CVE-2026-41850, CVE-2026-69220, CVE-2026-69219, CVE-2026-63337, CVE-2026-75516, CVE-2026-33870, CVE-2026-42584, CVE-2026-42587, CVE-2026-55831, CVE-2026-55833, CVE-2026-56745, CVE-2025-55163, CVE-2026-33871, CVE-2026-56819, CVE-2026-42583, CVE-2026-59901, CVE-2025-24970, CVE-2026-44249, CVE-2026-45416, CVE-2026-50010, CVE-2026-75595, CVE-2026-40972, CVE-2025-22235, CVE-2026-40973, CVE-2026-24400, CVE-2025-41249, CVE-2026-41716, CVE-2024-1597, CVE-2026-42198. The assessment notes AI-generated findings may be inaccurate; verify advisories and dependency presence before classifying a finding as confirmed.",
-      "reason": "The assessment reports security weaknesses and vulnerable dependencies that must be verified and addressed before deployment artifacts are considered ready.",
-      "requirements": "Use validate-cves-and-fix guidance. Confirm each reported finding against the actual dependency tree, source, and authoritative advisory before changing code or dependencies. Upgrade vulnerable dependencies to minimum compatible patched stable releases; document unresolved findings and major-version risk. Verify upload validation, path/key safety, synchronization/resource handling, and removal of hard-coded credentials where confirmed. Do not store secrets in code/config/Git. Run the full Maven Wrapper build and tests after fixes; do not suppress or delete tests.",
-      "dependencies": [
-        "008-integrationTest-mocked-azure-services"
-      ],
-      "status": "success",
-      "successCriteria": {
-        "passBuild": "true",
-        "passUnitTests": "true"
-      },
-      "cveReport": ".github/modernize/modernization-plan/009-verify-and-remediate-assessment-findings/final-cve-report.json",
-      "taskSummary": "Live-scanned 195 resolved Maven coordinates (web\u002Bworker) against GitHub Security Advisories; none of the assessment\u0027s listed CVE IDs matched a dependency actually present (those targeted the pre-migration Java 8/Spring Boot 2.x/AWS SDK state, already superseded by tasks 002-007). Found and fixed 1 real transitive CVE: org.apache.qpid:proton-j 0.34.1 (CVE-2026-66274, via com.azure:azure-core-amqp) pinned to patched 0.35.0 via root pom.xml dependencyManagement. 2 netty-transport-native-{epoll,kqueue} findings (CVE-2026-45536) are false positives: resolved version 4.2.19.Final is already past the 4.2.x-line patched version 4.2.15.Final; the scanner matched the advisory\u0027s separate 4.1.x range. CWE findings: confirmed and fixed CWE-434 (added UploadedFileValidator image allowlist in AzureBlobService/BlobFileStorageService), CWE-681/682 (clamped thumbnail dimensions to \u003E=1px), CWE-772 (try-with-resources \u002B finally dispose for ImageWriter/ImageOutputStream in AbstractFileProcessingService). CWE-662/820/22/23/36/99 are false positives already resolved by the task 005/006 Blob Storage migration (LocalFileStorageService/LocalFileProcessingService no longer exist; BlobKeyValidator already enforces path/key containment). CWE-477 is a false positive (WebMvcConfig already uses non-deprecated WebMvcConfigurer/HandlerInterceptor). CWE-259/798 (hard-coded local Docker Postgres credential in scripts/startapp.sh/.cmd) confirmed but intentionally left unchanged, consistent with task 003\u0027s explicit out-of-scope decision: local throwaway dev-only container, not a real secret, never used by the migrated app. mvnw clean verify: BUILD SUCCESS, web 62 unit \u002B 18 IT tests pass, worker 51 unit \u002B 8 IT tests pass, 0 failures/errors, no test deleted or weakened."
+      "summary": "Bicep + schema SQL created under infra/, bicep build/lint pass; nothing provisioned."
     },
     {
       "type": "containerization",
-      "id": "010-prepare-container-apps-azd-artifacts",
-      "description": "Prepare Linux web/worker container and azd project artifacts, building images locally only. Assessment issues addressed: No Dockerfile found; Localhost Usage.",
-      "reason": "Azure Container Apps requires container definitions and deployment project configuration for both application workloads.",
-      "requirements": "Create separate web and worker Dockerfiles and a root azure.yaml that maps both Linux workloads to Azure Container Apps and the Bicep project. Build images using the local container engine and run available local smoke checks. Do not use remote build, ACR Tasks, or az acr build. Do not publish images, provision resources, or deploy. Provide the participant-only azd procedure in plan.md.",
+      "id": "008-containerization-azd-local-build",
+      "description": "web과 worker의 Dockerfile과 azure.yaml을 준비하여 azd가 로컬 컨테이너 엔진으로 이미지를 빌드하도록 한다.",
+      "reason": "Addresses issues: No Dockerfile found.",
+      "requirements": "생성/수정 파일: `web/Dockerfile`, `worker/Dockerfile`, `.dockerignore`, `azure.yaml`(앱 루트 `java/azure.yaml`; services web/worker, host containerapp, language java, docker 로컬 빌드, `remoteBuild`는 false 또는 미설정). 이미지는 정식 JDK 25(EA 금지) 기반 Linux 멀티 스테이지, 비루트 사용자, 포트와 헬스 엔드포인트 확인, 비밀정보 미포함. ACR Tasks/`az acr build`/원격 빌드 금지. 검증: Dockerfile lint 수준 점검, 로컬 컨테이너 엔진이 있으면 `docker build`만 실행(게시/푸시 금지), 없으면 미실행으로 기록. `azd up`, `azd deploy`, 이미지 push는 실행하지 않는다. 중단: 빌드 실패 시 완료 처리 금지. 복구: 신규 파일 삭제. ",
+      "dockerfilePath": "web/Dockerfile, worker/Dockerfile (신규 생성)",
       "dependencies": [
-        "009-verify-and-remediate-assessment-findings",
-        "007-prepare-bicep-and-db-init"
+        "007-infrastructure-bicep-and-db-schema"
       ],
       "status": "success",
-      "dockerfilePath": "web/Dockerfile; worker/Dockerfile"
+      "summary": "Dockerfiles, .dockerignore, azure.yaml created; local docker build passes for both."
     }
   ],
   "metadata": {
     "planName": "modernization-plan",
     "projectName": "assets-manager",
     "language": "java",
-    "createdAt": "2026-11-23T02:29:00Z",
+    "createdAt": "2026-12-16T00:52:09+09:00",
     "version": "1.0"
   }
 }

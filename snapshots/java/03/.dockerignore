@@ -1,27 +1,14 @@
-## Repository-root .dockerignore
-## Build context for web/Dockerfile and worker/Dockerfile is this directory (java/),
-## required because the Maven build is a multi-module reactor (root pom.xml + web + worker).
-
 **/target/
-**/.classpath
-**/.project
-**/.settings
-**/.idea
+.git/
+.github/
+.idea/
+.vscode/
 **/*.iml
-**/.vscode
-
-.git
-.github
-.azure
-logs/
-pids/
-storage/
-uploads/
+**/.env
+**/*.log
+.azure/
 infra/
 doc-media/
-
+scripts/
 *.md
-!README.md
-
-.env
-.env.*
+**/Dockerfile

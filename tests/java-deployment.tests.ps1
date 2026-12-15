@@ -206,10 +206,19 @@ try {
     Assert-DeploymentFailure { Get-Info } 'ambiguous identities' 'multiple user-assigned identities'
     Reset-Deployment
     $script:Azure.Apps[0].identities = $null
+    $script:Azure.Apps[0].systemPrincipalId = 'web-system-principal'
+    $script:Azure.Apps[1].identities = $null
+    $script:Azure.Apps[1].systemPrincipalId = 'worker-system-principal'
+    $sysContext = Get-Info
+    Assert-Deployment ($sysContext.Web.Name -eq 'web-fixture' -and $sysContext.Web.PrincipalId -eq 'web-system-principal' -and $sysContext.Worker.Name -eq 'worker-fixture' -and $sysContext.Worker.PrincipalId -eq 'worker-system-principal') 'system-assigned identities resolved by app name and principal ID'
+    $script:Azure.Apps[1].systemPrincipalId = 'web-system-principal'
+    Assert-DeploymentFailure { Get-Info } 'shared system-assigned principal ID rejected' 'different managed identities'
+    Reset-Deployment
+    $script:Azure.Apps[0].identities = $null
     Assert-DeploymentFailure { Get-Info } 'missing identity' 'no user-assigned managed identity'
     Reset-Deployment
     $script:Azure.Apps[1].identities = @{ '/ids/web' = @{} }
-    Assert-DeploymentFailure { Get-Info } 'shared web and worker identity' 'different user-assigned identities'
+    Assert-DeploymentFailure { Get-Info } 'shared web and worker identity' 'different managed identities'
     Reset-Deployment
     $script:Azure.Identities['/ids/web'].name = ''
     Assert-DeploymentFailure { Get-Info } 'identity without name'
@@ -262,12 +271,12 @@ try {
     Reset-Deployment
     Invoke-JavaDatabaseSql users @{}
     $last = @($script:Calls -like 'psql *')[-1]
-    Assert-Deployment ($last -match '--dbname postgres ' -and $last -match 'java-db-users\.sql --file .*java-db-permissions\.sql$') 'users phase runs workshop SQL on postgres'
+    Assert-Deployment ($last -match '--pset pager=off ' -and $last -match '--dbname postgres ' -and $last -match 'java-db-users\.sql --file .*java-db-permissions\.sql$') 'users phase runs workshop SQL on postgres with pager off'
     Assert-Deployment ($last -match '--set web_identity_object_id=web-principal' -and $last -match '--set worker_identity_name=worker-identity') 'identity names and object IDs passed'
     Assert-Deployment ($last -match '--set verify_schema=false') 'users phase skips table verification'
     Invoke-JavaDatabaseSql schema @{}
     $last = @($script:Calls -like 'psql *')[-1]
-    Assert-Deployment ($last -match '--dbname assets_manager ' -and $last -match 'schema\.sql --file .*java-db-grants\.sql --file .*java-db-permissions\.sql$') 'schema phase runs app SQL, grants and verification'
+    Assert-Deployment ($last -match '--pset pager=off ' -and $last -match '--dbname assets_manager ' -and $last -match 'schema\.sql --file .*java-db-grants\.sql --file .*java-db-permissions\.sql$') 'schema phase runs app SQL, grants and verification with pager off'
     Assert-Deployment ($last -match '--set verify_schema=true') 'schema phase verifies tables'
     foreach ($case in @('sql-failure', 'empty-token')) {
         $script:Case = $case

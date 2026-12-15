@@ -44,14 +44,26 @@ function Resolve-JavaPostgresAdmin {
     return $match[0].Name
 }
 
+function Resolve-JavaAppIdentity {
+    param($Context, [string]$App)
+    $details = @(@(Get-WorkshopContainerApps $Context) | Where-Object { $_['name'] -eq $App })[0]
+    $map = $details['identities']
+    if (($map -isnot [Collections.IDictionary] -or $map.Count -eq 0) -and $details['systemPrincipalId']) {
+        $principalId = "$($details['systemPrincipalId'])"
+        Write-WorkshopDeploymentMessage INFO "$App identity: $App (system-assigned identity)"
+        return [pscustomobject]@{ Id = "system:$App"; Name = $App; ClientId = $null; PrincipalId = $principalId }
+    }
+    return Resolve-WorkshopAppIdentity $Context $App
+}
+
 function Get-JavaDatabaseInfo {
     param($Context)
     $Context.WebApp = Resolve-WorkshopContainerApp $Context web
     $Context.WorkerApp = Resolve-WorkshopContainerApp $Context worker
-    $Context.Web = Resolve-WorkshopAppIdentity $Context $Context.WebApp
-    $Context.Worker = Resolve-WorkshopAppIdentity $Context $Context.WorkerApp
-    if ($Context.Web.Id -eq $Context.Worker.Id) {
-        throw 'The web and worker apps must use different user-assigned identities because their database permissions differ.'
+    $Context.Web = Resolve-JavaAppIdentity $Context $Context.WebApp
+    $Context.Worker = Resolve-JavaAppIdentity $Context $Context.WorkerApp
+    if ($Context.Web.Id -eq $Context.Worker.Id -or $Context.Web.PrincipalId -eq $Context.Worker.PrincipalId) {
+        throw 'The web and worker apps must use different managed identities because their database permissions differ.'
     }
     Resolve-JavaPostgresServer $Context
     Resolve-JavaPostgresDatabase $Context
@@ -135,7 +147,7 @@ function Invoke-JavaDatabaseSql {
         $env:PGPASSWORD = "$token"
         $env:PGSSLMODE = 'verify-full'
         $verifySchema = if ($Phase -eq 'schema') { 'true' } else { 'false' }
-        $arguments = @('--no-psqlrc', '--no-password', '--host', $context.HostName, '--dbname', $database, '--username', $context.Admin,
+        $arguments = @('--no-psqlrc', '--no-password', '--pset', 'pager=off', '--host', $context.HostName, '--dbname', $database, '--username', $context.Admin,
             '--set', 'ON_ERROR_STOP=on', '--set', "web_identity_name=$($context.Web.Name)",
             '--set', "worker_identity_name=$($context.Worker.Name)", '--set', "web_identity_object_id=$($context.Web.PrincipalId)",
             '--set', "worker_identity_object_id=$($context.Worker.PrincipalId)", '--set', "database_name=$($context.Database)",

@@ -87,12 +87,20 @@ az() {
         'containerapp show '*userAssignedIdentities*)
             if [[ "$app" == web-fixture ]]; then
                 case "$CASE_NAME" in
-                    no-identity) printf 'None\n' ;;
+                    no-identity|system-identity|shared-system-identity) printf 'None\n' ;;
                     multi-identity|multi-identity-registry|multi-identity-ambiguous) printf '/ids/web\n/ids/acr\n' ;;
                     *) printf '/ids/web\n' ;;
                 esac
             elif [[ "$CASE_NAME" == shared-identity ]]; then printf '/ids/web\n'
+            elif [[ "$CASE_NAME" == system-identity || "$CASE_NAME" == shared-system-identity ]]; then printf 'None\n'
             else printf '/ids/worker\n'; fi ;;
+        'containerapp show '*identity.principalId*)
+            case "$CASE_NAME" in
+                system-identity)
+                    if [[ "$app" == web-fixture ]]; then printf 'web-system-principal\n'; else printf 'worker-system-principal\n'; fi ;;
+                shared-system-identity) printf 'same-system-principal\n' ;;
+                *) printf 'None\n' ;;
+            esac ;;
         'containerapp show '*'env[].value'*)
             if [[ "$CASE_NAME" == multi-identity ]]; then printf 'pg-fixture\nweb-client\n'; else printf 'pg-fixture\n'; fi ;;
         'containerapp show '*registries*) [[ "$CASE_NAME" != multi-identity-registry ]] || printf '/ids/acr\n' ;;
@@ -232,10 +240,15 @@ CASE_NAME=ambiguous-groups; run_case fail info
 expect "$TEMPORARY/err" '--resource-group' 'ambiguous resource groups suggest the option'
 run_case pass info --resource-group rg-explicit
 expect "$TEMPORARY/err" 'Resource group: rg-explicit \(--resource-group\)' 'resource group option wins'
-for CASE_NAME in env-failure query-failure no-identity shared-identity empty-name untagged-webs missing-worker \
+for CASE_NAME in env-failure query-failure no-identity shared-identity shared-system-identity empty-name untagged-webs missing-worker \
     multi-identity-ambiguous wrong-admin multiple-servers-unreferenced multiple-dbs-unreferenced; do
     run_case fail info
 done
+CASE_NAME=system-identity; run_case pass info
+expect "$TEMPORARY/out" '^Web identity: web-fixture$' 'system-assigned web identity uses app name'
+expect "$TEMPORARY/out" '^Worker identity: worker-fixture$' 'system-assigned worker identity uses app name'
+CASE_NAME=system-identity; run_case pass users
+expect "$CALLS" 'psql .*--set web_identity_name=web-fixture --set worker_identity_name=worker-fixture --set web_identity_object_id=web-system-principal --set worker_identity_object_id=worker-system-principal' 'system-assigned identities passed to psql'
 CASE_NAME=untagged-webs; run_case pass info --web-app web-fixture
 CASE_NAME=tagged-webs; run_case pass info
 expect "$TEMPORARY/out" '^Web app: web-fixture$' 'azd-service-name tag narrows external apps'
@@ -270,9 +283,9 @@ CASE_NAME=success
 CI=1 run_case fail firewall --client-ip 203.0.113.8
 
 run_case pass users
-expect "$CALLS" 'psql .*--dbname postgres .*--set web_identity_object_id=web-principal .*--set verify_schema=false --file .*java-db-users\.sql --file .*java-db-permissions\.sql$' 'users phase runs workshop SQL'
+expect "$CALLS" 'psql .*--pset pager=off .*--dbname postgres .*--set web_identity_object_id=web-principal .*--set verify_schema=false --file .*java-db-users\.sql --file .*java-db-permissions\.sql$' 'users phase runs workshop SQL with pager off'
 run_case pass schema
-expect "$CALLS" 'psql .*--dbname assets_manager .*--set verify_schema=true --file infra/database/schema\.sql --file .*java-db-grants\.sql --file .*java-db-permissions\.sql$' 'schema phase runs app SQL, grants and verification'
+expect "$CALLS" 'psql .*--pset pager=off .*--dbname assets_manager .*--set verify_schema=true --file infra/database/schema\.sql --file .*java-db-grants\.sql --file .*java-db-permissions\.sql$' 'schema phase runs app SQL, grants and verification with pager off'
 for CASE_NAME in sql-failure empty-token wrong-admin declined noninteractive; do run_case fail schema; done
 CASE_NAME=declined; run_case fail users
 reject "$CALLS" '^psql ' 'declined SQL does not run psql'

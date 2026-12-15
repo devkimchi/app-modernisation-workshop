@@ -180,11 +180,22 @@ jd_resolve_app() {
 }
 
 jd_identity() {
-    local app="$1" ids id row rows='' selected='' values name client principal source='only user-assigned identity'
+    local app="$1" ids id row rows='' selected='' values name client principal system_principal source='only user-assigned identity'
     ids=$(jd_tool az containerapp show --subscription "$JD_SUBSCRIPTION" --resource-group "$JD_GROUP" --name "$app" \
         --query 'identity.userAssignedIdentities && keys(identity.userAssignedIdentities)' --output tsv) || return
     ids=$(jd_clean <<< "$ids")
-    [[ -n "$ids" ]] || { jd_fail "$app has no user-assigned managed identity."; return 1; }
+    if [[ -z "$ids" ]]; then
+        system_principal=$(jd_tool az containerapp show --subscription "$JD_SUBSCRIPTION" --resource-group "$JD_GROUP" --name "$app" \
+            --query 'identity.principalId' --output tsv) || return
+        system_principal=$(jd_clean <<< "$system_principal")
+        if [[ -n "$system_principal" && "$system_principal" != *$'\n'* ]]; then
+            jd_message INFO "$app identity: $app (system-assigned identity)"
+            printf '%s\t%s\t%s\t%s\n' "$app" '-' "$system_principal" "system:$app"
+            return 0
+        fi
+        jd_fail "$app has no user-assigned or system-assigned managed identity."
+        return 1
+    fi
     while IFS= read -r id; do
         row=$(jd_tool az identity show --ids "$id" --query '[[name,clientId,principalId]]' --output tsv < /dev/null) || return
         IFS=$'\t' read -r name client principal <<< "$row"
@@ -307,8 +318,8 @@ jd_db_info() {
     IFS=$'\t' read -r JD_WEB_IDENTITY JD_WEB_CLIENT JD_WEB_PRINCIPAL JD_WEB_IDENTITY_ID <<< "$row"
     row=$(jd_identity "$JD_WORKER_APP") || return
     IFS=$'\t' read -r JD_WORKER_IDENTITY JD_WORKER_CLIENT JD_WORKER_PRINCIPAL JD_WORKER_IDENTITY_ID <<< "$row"
-    if [[ "$(jd_lower "$JD_WEB_IDENTITY_ID")" == "$(jd_lower "$JD_WORKER_IDENTITY_ID")" ]]; then
-        jd_fail 'The web and worker apps must use different user-assigned identities because their database permissions differ.'
+    if [[ "$(jd_lower "$JD_WEB_IDENTITY_ID")" == "$(jd_lower "$JD_WORKER_IDENTITY_ID")" || "$(jd_lower "$JD_WEB_PRINCIPAL")" == "$(jd_lower "$JD_WORKER_PRINCIPAL")" ]]; then
+        jd_fail 'The web and worker apps must use different managed identities because their database permissions differ.'
         return 1
     fi
     jd_resolve_server || return
@@ -597,7 +608,7 @@ jd_sql() (
     PGPASSWORD=$(jd_tool az account get-access-token --subscription "$JD_SUBSCRIPTION" --resource-type oss-rdbms --query accessToken --output tsv)
     [[ -n "$PGPASSWORD" && "$PGPASSWORD" != *[[:space:]]* ]] || { jd_fail 'Token acquisition did not return one token.'; exit 1; }
     export PGPASSWORD PGSSLMODE=verify-full
-    arguments=(--no-psqlrc --no-password --host "$JD_HOST" --dbname "$database" --username "$JD_ADMIN" --set ON_ERROR_STOP=on
+    arguments=(--no-psqlrc --no-password --pset pager=off --host "$JD_HOST" --dbname "$database" --username "$JD_ADMIN" --set ON_ERROR_STOP=on
         --set "web_identity_name=$JD_WEB_IDENTITY" --set "worker_identity_name=$JD_WORKER_IDENTITY"
         --set "web_identity_object_id=$JD_WEB_PRINCIPAL" --set "worker_identity_object_id=$JD_WORKER_PRINCIPAL"
         --set "database_name=$JD_DATABASE" --set "verify_schema=$verify_schema")

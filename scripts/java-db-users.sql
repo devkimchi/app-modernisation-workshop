@@ -10,14 +10,14 @@ SELECT
     SELECT * FROM pg_catalog.pgaadauth_create_principal_with_oid(:'worker_identity_name', :'worker_identity_object_id', 'service', false, false);
 \endif
 
--- The column case of pgaadauth_list_principals differs between documentation and
--- server versions, so read the row through JSON keys instead of column names.
+-- The column names/case of pgaadauth_list_principals differ between documentation and
+-- server versions (e.g. rolname/objectid on PostgreSQL 16), so read through JSON keys.
 SELECT COALESCE(bool_and(COALESCE(
-           lower(COALESCE(to_jsonb(p) ->> 'objectId', to_jsonb(p) ->> 'objectid')) = lower(expected.object_id), false)), false) AS valid
+           lower(COALESCE(to_jsonb(p) ->> 'objectid', to_jsonb(p) ->> 'objectId', to_jsonb(p) ->> 'object_id')) = lower(expected.object_id), false)), false) AS valid
 FROM (VALUES (:'web_identity_name', :'web_identity_object_id'),
              (:'worker_identity_name', :'worker_identity_object_id')) AS expected(role_name, object_id)
 LEFT JOIN pg_catalog.pgaadauth_list_principals(false) AS p
-    ON COALESCE(to_jsonb(p) ->> 'rolename', to_jsonb(p) ->> 'roleName') = expected.role_name
+    ON COALESCE(to_jsonb(p) ->> 'rolname', to_jsonb(p) ->> 'rolename', to_jsonb(p) ->> 'roleName') = expected.role_name
 \gset principals_
 \if :principals_valid
 \else

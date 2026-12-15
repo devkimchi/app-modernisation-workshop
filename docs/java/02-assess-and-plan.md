@@ -121,6 +121,10 @@ PostgreSQL은 Flexible Server, RabbitMQ는 Service Bus,
 관리 ID, 최소 권한, 메시지 처리와 파일 조회 동작을 유지해 줘.
 Dockerfile, azure.yaml, Bicep과 별도 DB 초기화 절차를 준비하고
 이미지는 로컬 엔진으로 빌드하도록 해 줘.
+Bicep은 web과 worker에 사용자 할당 관리 ID를 연결하는 구성을 기본으로 하되,
+매개변수로 시스템 할당 관리 ID로도 전환할 수 있게 준비해 줘.
+DB 초기화 SQL 파일은 항상 `infra/sql/001-schema.sql` 이름으로 생성하고
+`public` 스키마의 테이블과 인덱스만 담아 줘.
 실제 Azure 리소스 생성, DB 변경/데이터 이전, 이미지 게시와 배포는
 실행 작업에서 제외하고 참가자가 azd로 진행할 별도 절차로 정리해 줘.
 ```

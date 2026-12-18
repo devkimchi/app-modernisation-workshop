@@ -126,6 +126,7 @@ az provider show --namespace "<미등록-공급자>" --query registrationState -
 | Windows 종료 또는 PID 파일 오류 | 이번 앱의 창과 PID 파일을 대조합니다. 해당 창에서 중단하고 남은 창을 닫습니다. 필요하면 `Get-CimInstance Win32_Process`로 앱 경로를 확인한 정확한 PID만 종료합니다. |
 | PostgreSQL 또는 RabbitMQ가 준비되지 않음 | 컨테이너 로그, `pg_isready`, `rabbitmq-diagnostics`를 확인합니다. 원본의 10초 대기는 서비스 준비를 보장하지 않습니다. |
 | 포트 또는 컨테이너 이름 충돌 | 소유 프로젝트를 먼저 확인합니다. 다른 앱을 종료하거나 원본 시작 스크립트를 반복 실행하지 않습니다. |
+| web 로그에 `FATAL: database "assets_manager" does not exist` 또는 `password authentication failed` | 다른 PostgreSQL 서버가 5432 포트를 사용하고 있어 web과 worker가 컨테이너 대신 그 서버에 연결된 경우입니다. 컨테이너가 실행 중이어도 생길 수 있습니다. Windows는 `Get-NetTCPConnection -LocalPort 5432 -State Listen`, macOS와 Linux는 `lsof -nP -iTCP:5432 -sTCP:LISTEN`으로 포트를 사용하는 프로세스를 확인합니다. Windows에 PostgreSQL 서버를 설치했다면 관리자 PowerShell에서 `Get-Service postgresql*`로 서비스 이름을 확인하고 `Stop-Service`로 중지합니다. 그런 다음 앱 루트에서 종료 스크립트와 시작 스크립트를 차례로 다시 실행합니다. |
 | localhost 응답 없음 | web 로그와 8080 포트의 수신 상태를 확인합니다. Windows는 `curl.exe -I http://127.0.0.1:8080/`, macOS와 Linux는 `curl -I http://127.0.0.1:8080/`로 조회합니다. 루트에서 `/storage`로 리디렉션하는 302 응답은 정상입니다. |
 | 원본 Java 8 테스트에서 `ResponseInputStream` 모킹 오류 | 원본 샘플의 `S3FileProcessingServiceTest`가 `final` 클래스인 `ResponseInputStream`을 모킹해 발생합니다. 1단계에서는 원본 소스를 임의로 바꾸지 않고 기록해 두며, 3단계 기준선 테스트 작업에서 해결합니다. |
 | 600px 이하 PNG 업로드 시 worker `ConvolveOp` 오류 | 원본 worker는 600px 이하 이미지를 크기 조정 없이 선명화 필터에 넘겨 오류가 날 수 있습니다. 600px보다 큰 PNG(예: 800x600)로 업로드와 썸네일 생성을 확인합니다. |

@@ -130,7 +130,7 @@ psql --version
 winget install --id PostgreSQL.PostgreSQL.18 --exact --source winget --interactive
 ```
 
-설치 화면에서 **Command Line Tools만 선택**하고 PostgreSQL Server, pgAdmin과 Stack Builder는 해제합니다. 기본 경로에 설치했다면 현재 PowerShell 창에 실행 경로를 추가합니다. 다른 경로에 설치했다면 실제 `bin` 경로로 바꾸세요.
+설치 화면에서 **Command Line Tools만 선택**하고 PostgreSQL Server, pgAdmin과 Stack Builder는 해제합니다. PostgreSQL Server를 함께 설치하면 서버가 5432 포트를 사용해 [실습 1](01-run-locally.md)의 앱이 PostgreSQL 컨테이너 대신 이 서버에 연결될 수 있습니다. 기본 경로에 설치했다면 현재 PowerShell 창에 실행 경로를 추가합니다. 다른 경로에 설치했다면 실제 `bin` 경로로 바꾸세요.
 
 ```powershell
 # PowerShell

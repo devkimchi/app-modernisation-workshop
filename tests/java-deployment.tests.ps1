@@ -59,6 +59,9 @@ function Assert-DeploymentFailure([scriptblock]$Action, [string]$Name, [string]$
 function Get-Argument([string[]]$Arguments, [string]$Name) { return $Arguments[[Array]::IndexOf($Arguments, $Name) + 1] }
 function Test-WorkshopDeploymentInteractive { return $script:Interactive }
 function Read-Host { if ($script:Approved) { 'APPLY' } else { 'no' } }
+$script:Confirmations = [Collections.Generic.List[string]]::new()
+$confirmChange = ${function:Confirm-WorkshopDeploymentChange}
+function Confirm-WorkshopDeploymentChange { param([string]$Message) $script:Confirmations.Add($Message); & $confirmChange $Message }
 function Invoke-WorkshopDeploymentTool {
     param([string]$Name, [string[]]$Arguments, [switch]$Quiet)
     $call = "$Name $($Arguments -join ' ')"
@@ -274,8 +277,10 @@ try {
     Assert-Deployment ($last -match '--pset pager=off ' -and $last -match '--dbname postgres ' -and $last -match 'java-db-users\.sql --file .*java-db-permissions\.sql$') 'users phase runs workshop SQL on postgres with pager off'
     Assert-Deployment ($last -match '--set web_identity_object_id=web-principal' -and $last -match '--set worker_identity_name=worker-identity') 'identity names and object IDs passed'
     Assert-Deployment ($last -match '--set verify_schema=false') 'users phase skips table verification'
+    Assert-Deployment ($script:Confirmations[-1] -like '* and create the web/worker principals if missing and grant CONNECT and schema USAGE? This changes*') "users confirmation describes the change: $($script:Confirmations[-1])"
     Invoke-JavaDatabaseSql schema @{}
     $last = @($script:Calls -like 'psql *')[-1]
+    Assert-Deployment ($script:Confirmations[-1] -like '* and run *schema.sql and grant the web/worker table permissions? This changes*') "schema confirmation describes the change: $($script:Confirmations[-1])"
     Assert-Deployment ($last -match '--pset pager=off ' -and $last -match '--dbname assets_manager ' -and $last -match 'schema\.sql --file .*java-db-grants\.sql --file .*java-db-permissions\.sql$') 'schema phase runs app SQL, grants and verification with pager off'
     Assert-Deployment ($last -match '--set verify_schema=true') 'schema phase verifies tables'
     foreach ($case in @('sql-failure', 'empty-token')) {

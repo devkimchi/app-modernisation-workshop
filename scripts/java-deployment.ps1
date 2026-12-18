@@ -137,7 +137,7 @@ function Invoke-JavaDatabaseSql {
         $description = "run $(($appSql | ForEach-Object { Get-WorkshopRelativePath $_ }) -join ', ') and grant the web/worker table permissions"
     }
     $files += Join-Path $PSScriptRoot 'java-db-permissions.sql'
-    Confirm-WorkshopDeploymentChange "Connect to $($context.HostName) / $database as $($context.Admin) and $description? This changes DB objects and permissions; it is not automatically undone or retried."
+    Confirm-WorkshopDeploymentChange "Connect to $($context.HostName) / $database as $($context.Admin) and ${description}? This changes DB objects and permissions; it is not automatically undone or retried."
     $previousPassword = $env:PGPASSWORD
     $previousSslMode = $env:PGSSLMODE
     try {

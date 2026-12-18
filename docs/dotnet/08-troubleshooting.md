@@ -131,6 +131,7 @@ IIS Express에는 실행 파일과 함께 `AppServer/applicationhost.config` 템
 | 기준 단계가 `passUnitTests` 미통과로 실패하고 나머지 작업이 실행되지 않음 | 원본에는 테스트 프로젝트가 없고 Modernize의 기준 단계는 동작 기준만 기록하므로, 이 단계에 단위 테스트 통과 조건이 있으면 실패합니다. `.metadata/tasks.json`에서 첫 작업의 `successCriteria`를 확인합니다. [실습 2: 평가하고 계획 승인하기](02-assess-and-plan.md#계획-문서-만들기plan)의 프롬프트로 계획을 다시 만들고, 실패한 실행의 커밋은 `git log --oneline "$before..HEAD"`로 확인한 뒤 되돌릴지 결정합니다. |
 | 실행 결과에 `SUCCESS`가 표시됐지만 일부 작업이 실패함 | `Modernization Plan Execution Summary`에서 작업별 상태를 확인합니다. 실패(`Failed`)한 작업이 있으면 그 뒤의 작업은 실행되지 않고 `Unknown`으로 남습니다. 실패 이유를 확인해 해결한 뒤 `Execute`로 계획을 다시 실행하면 실패한 작업부터 이어서 진행합니다. |
 | 업그레이드 작업이 지침이나 MCP 도구를 찾지 못해 실패함 | 실패 이유에 `scenario-initialization`이나 `task-execution` 같은 지침을 사용할 수 없다는 내용이 있으면 프로젝트는 바뀌지 않은 상태입니다. `Execute`로 다시 실행하고, 같은 이유로 반복해서 실패하면 `M` 키나 `--model` 옵션으로 다른 모델을 선택해 다시 실행합니다. |
+| 스냅샷 적용 스크립트가 `Could not move the dotnet application` 오류로 실패함 | 앱 폴더를 사용하는 프로그램이 있어 폴더를 옮기지 못한 경우입니다. 이때 앱 폴더는 바뀌지 않습니다. Modernize CLI, IIS Express, 편집기와 앱 폴더에서 연 터미널을 닫고, `dotnet build-server shutdown`으로 빌드 서버를 종료한 뒤 워크숍 저장소 루트에서 스크립트를 다시 실행합니다. |
 | 업그레이드 빌드 실패 | 앱 루트에서 `dotnet --version`과 `global.json`을 확인합니다. SDK 형식 프로젝트, NuGet 패키지 버전과 EF Core, ASP.NET Core의 API 변경을 대조합니다. 실패한 검사를 삭제하지 않습니다. |
 | 모의 테스트 실패 또는 누락 | `dotnet test` 결과와 실행된 테스트 수를 확인합니다. 실제 Azure 연결 없이 검증하고 실패하거나 실행되지 않은 테스트를 성공으로 처리하지 않습니다. |
 | Windows 전용 의존성이 남음 | `System.Web`, `System.Messaging`, LocalDB 연결 문자열과 `\`로 고정한 파일 경로를 찾습니다. 패키지 이름만 바꾼 임시 어댑터가 Linux 컨테이너에서 동작한다고 판단하지 않습니다. |

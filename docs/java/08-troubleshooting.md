@@ -217,6 +217,7 @@ Set-Location worker
 | 기준 테스트 작업이 `S3FileProcessingServiceTest` 오류로 실패함 | 원본 테스트가 `final` 클래스인 `ResponseInputStream`을 모킹해 Java 8에서 실패하는데, 계획에 이를 해결하는 내용이 없는 경우입니다. Copilot app 채팅에 운영 코드는 바꾸지 말고 테스트 범위 설정(예: Mockito의 inline mock maker)만으로 해결하도록 요청합니다. JDK 8로 `clean verify`가 통과하는지 확인하고 커밋한 뒤 `Execute`로 계획을 다시 실행합니다. 테스트를 삭제하거나 건너뛰지 않습니다. |
 | 업그레이드 작업이 지침이나 MCP 도구를 찾지 못해 실패함 | 실패 이유에 `scenario-initialization`이나 `task-execution` 같은 지침을 사용할 수 없다는 내용이 있으면 프로젝트는 바뀌지 않은 상태입니다. `Execute`로 다시 실행하고, 같은 이유로 반복해서 실패하면 `M` 키나 `--model` 옵션으로 다른 모델을 선택해 다시 실행합니다. |
 | 다른 Copilot 세션에 영향 | 작업을 중단하고 실행 전후의 전역 설정과 CLI 버전을 기록합니다. 사용자 전역 디렉터리를 지우거나 내부 파일을 임의로 수정하지 않습니다. |
+| 스냅샷 적용 스크립트가 `Could not move the java application` 오류로 실패함 | 앱 폴더를 사용하는 프로그램이 있어 폴더를 옮기지 못한 경우입니다. 이때 앱 폴더는 바뀌지 않습니다. Windows에서는 `startapp.cmd`가 연 Web Module과 Worker Module 창, Modernize CLI, 편집기와 앱 폴더에서 연 터미널을 닫은 뒤 워크숍 저장소 루트에서 스크립트를 다시 실행합니다. |
 | 업그레이드 빌드 실패 | 앱 루트의 같은 셸에서 JDK 25를 선택하고 Maven Wrapper, 컴파일 설정, 테스트 JVM과 Spring/Jakarta/ORM 호환성을 대조합니다. 실패한 검사를 삭제하지 않습니다. |
 | 모의 테스트 실패 또는 누락 | web과 worker의 실행 결과와 테스트 보고서를 확인합니다. 실제 Azure 연결 없이 검증하고 실패하거나 실행되지 않은 테스트를 성공으로 처리하지 않습니다. |
 | 이전 코드의 동작이나 권한이 불명확함 | [실습 4: Azure 서비스로 의존성 이전하기](04-migrate-azure-services.md)의 요구사항과 코드, 테스트를 대조합니다. `dev` 프로필과 S3 처리 경로의 차이, web/worker의 역할을 확인합니다. 확인하지 못한 항목은 미확인으로 기록합니다. |

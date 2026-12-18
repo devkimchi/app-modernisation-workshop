@@ -41,6 +41,13 @@ function Invoke-SnapshotScript([string]$Fixture) {
 }
 
 try {
+    # Snapshot mvnw runs inside Linux build containers, so Windows checkouts must keep LF line endings.
+    $wrappers = @(git -C $root ls-files -- 'java/mvnw' 'snapshots/java/*/mvnw')
+    Assert-True ($wrappers.Count -ge 4) "snapshot Maven wrappers are tracked: $($wrappers -join ', ')"
+    foreach ($line in @(git -C $root check-attr eol -- 'java/mvnw' @wrappers)) {
+        Assert-True ($line -like '*: eol: lf') "Maven wrapper keeps LF line endings: $line"
+    }
+
     foreach ($version in @('03', '04-1', '04-2', '05')) {
         $success = New-Fixture "success-$version" $version
         $result = Invoke-SnapshotScript $success

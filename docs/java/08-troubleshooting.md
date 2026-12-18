@@ -268,7 +268,7 @@ $env:AZD_CONTAINER_RUNTIME = 'podman'
 | 사용자 할당 관리 ID를 만들 때 `BadRequest: Bad request.` | 구독에서 사용자 할당 관리 ID를 만들 수 없는 경우입니다. `az identity create`로도 같은 오류가 나는지 확인합니다. Bicep의 관리 ID 전환 매개변수로 시스템 할당 관리 ID를 선택하거나(예: `azd env set AZURE_MANAGED_IDENTITY_TYPE systemAssigned`) Copilot app 채팅에 오류를 전달해 web과 worker가 시스템 할당 관리 ID를 쓰도록 바꾼 뒤 다시 프로비저닝합니다. DB 초기화 스크립트는 시스템 할당 관리 ID도 찾아 각 Container App 이름으로 DB 사용자를 만듭니다. |
 | 시스템 할당 관리 ID를 쓰는 Container App을 만들 때 레지스트리 인증 오류가 나거나 프로비저닝이 끝나지 않음 | 앱을 만들 때 레지스트리를 설정하면 AcrPull 역할이 생기기 전에 인증을 확인합니다. 앱을 레지스트리 설정 없이 임시 이미지로 먼저 만들고, AcrPull 역할을 부여한 뒤 레지스트리를 설정하도록 Bicep을 나눕니다. 이전 배포가 아직 진행 중이면 Azure 포털의 리소스 그룹 **배포**에서 끝난 것을 확인한 뒤 다시 프로비저닝합니다. |
 | ACR Tasks 제한 | `remoteBuild: false`와 로컬 엔진을 유지합니다. 무료 구독 제한을 권한 우회로 해결하지 않습니다. |
-| `azd package` 실패 | Dockerfile과 빌드 컨텍스트, Maven reactor, Linux 이미지, 디스크, 메모리와 엔진을 확인합니다. Windows에서 작성된 `mvnw`의 CRLF도 확인합니다. |
+| `azd package` 실패 | Dockerfile과 빌드 컨텍스트, Maven reactor, Linux 이미지, 디스크, 메모리와 엔진을 확인합니다. `/bin/sh: 1: ./mvnw: not found` 오류는 Windows에서 `mvnw`의 줄바꿈이 CRLF로 바뀌어 Linux 빌드 컨테이너에서 실행되지 않는 경우입니다. 워크숍 저장소의 `.gitattributes`에 `mvnw text eol=lf`가 있는지 확인하고, 편집기에서 앱 루트의 `mvnw`를 LF 줄바꿈으로 저장한 뒤 다시 패키징합니다. |
 | `azd deploy`가 다시 빌드함 | 가능한 동작입니다. 패키징 후 소스를 바꾸지 않고 실제 게시 및 배포된 이미지의 태그와 다이제스트를 기록합니다. |
 | ACR 이미지 게시 또는 가져오기 실패 | 로컬 게시 주체의 푸시 권한과 ACA 관리 ID의 가져오기 권한을 구분합니다. 레지스트리가 ABAC 모드라면 해당 저장소 권한도 확인합니다. |
 | azd가 ACA를 찾지 못함 | 서비스 이름, `azd-service-name` 또는 `resourceName`과 Bicep 출력을 대조합니다. |

@@ -112,6 +112,9 @@ Java 앱을 Linux Azure Container Apps로 현대화하는 하나의 계획을 �
 
 Java 8 기준 테스트 보강과 검증, JDK 25 업그레이드와 로컬 회귀 테스트,
 Azure 서비스 연동 코드와 단위 테스트, azd 배포 산출물 준비를 순서대로 포함해 줘.
+원본의 worker 테스트 `S3FileProcessingServiceTest`는 `final` 클래스를 모킹해 Java 8에서 실패하므로,
+기준 테스트 단계에서 운영 코드는 바꾸지 말고 테스트 범위 설정(예: Mockito inline mock maker)으로 고쳐
+이 테스트도 실행되고 통과하게 해 줘.
 각 단계의 검증이 실패하면 다음 단계로 진행하지 않도록 해 줘.
 기존 web/worker 동작과 dev/S3 차이를 보존하고 Spring Boot와 라이브러리의
 호환성, 버전 근거, 변경 파일과 중단/복구 기준을 명시해 줘.

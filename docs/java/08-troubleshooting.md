@@ -265,6 +265,8 @@ $env:AZD_CONTAINER_RUNTIME = 'podman'
 | Podman 연결 실패 | 실제 서버, 머신과 연결을 확인하고 필요한 경우에만 시작합니다. 목록만으로 연결 성공을 판단하지 않습니다. |
 | Apple Silicon 또는 ARM 실행 형식 오류 | Linux/amd64 매니페스트와 로컬 에뮬레이션 및 빌드를 확인합니다. 빌드 중 `tar: Cannot open: Function not implemented` 오류가 나면 Dockerfile의 빌드 스테이지에 `FROM --platform=$BUILDPLATFORM`을 지정하고 런타임 스테이지는 `linux/amd64`로 유지합니다. 다른 플랫폼 이미지를 ACA에 게시하지 않습니다. |
 | `az` 로그인만 성공 | azd 인증, 테넌트, 구독과 환경을 별도로 확인합니다. |
+| `azd provision`이 배포 전 경고를 표시하고 계속할지 물음 | 경고 내용을 확인한 뒤 결정합니다. 역할 할당 권한을 확인하지 못했다는 경고는 `az login`한 사용자에게 역할 할당 권한(Owner 또는 Role Based Access Control Administrator)이 있는지 확인합니다. |
+| 오류 뒤 azd가 GitHub Copilot의 도움을 받을지 물음 | `Explain this error`로 원인을 확인하거나 `Skip`을 선택합니다. 변경 범위를 검토하지 않은 상태에서 `Fix this error`로 자동 수정하지 않습니다. 이 질문이 떠 있는 동안 다음 명령을 입력하고 Enter를 누르면 항목이 선택될 수 있으므로, 오류가 나면 화면을 먼저 확인합니다. |
 | 리전, SKU 또는 쿼터 오류 | 해당 리전에서 사용할 수 있는 SKU와 남은 쿼터를 확인합니다. PostgreSQL에서 `SkuNotAvailable` 오류가 나면 Bicep 매개변수(예: `azd env set AZURE_POSTGRES_SKU_NAME Standard_D2ads_v5`, `azd env set AZURE_POSTGRES_SKU_TIER GeneralPurpose`)로 가용 SKU를 지정하거나 리전을 변경합니다. 비용과 네트워크 계획이 바뀌면 다시 승인합니다. |
 | 사용자 할당 관리 ID를 만들 때 `BadRequest: Bad request.` | 구독에서 사용자 할당 관리 ID를 만들 수 없는 경우입니다. `az identity create`로도 같은 오류가 나는지 확인합니다. Bicep의 관리 ID 전환 매개변수로 시스템 할당 관리 ID를 선택하거나(예: `azd env set AZURE_MANAGED_IDENTITY_TYPE systemAssigned`) Copilot app 채팅에 오류를 전달해 web과 worker가 시스템 할당 관리 ID를 쓰도록 바꾼 뒤 다시 프로비저닝합니다. DB 초기화 스크립트는 시스템 할당 관리 ID도 찾아 각 Container App 이름으로 DB 사용자를 만듭니다. |
 | 시스템 할당 관리 ID를 쓰는 Container App을 만들 때 레지스트리 인증 오류가 나거나 프로비저닝이 끝나지 않음 | 앱을 만들 때 레지스트리를 설정하면 AcrPull 역할이 생기기 전에 인증을 확인합니다. 앱을 레지스트리 설정 없이 임시 이미지로 먼저 만들고, AcrPull 역할을 부여한 뒤 레지스트리를 설정하도록 Bicep을 나눕니다. 이전 배포가 아직 진행 중이면 Azure 포털의 리소스 그룹 **배포**에서 끝난 것을 확인한 뒤 다시 프로비저닝합니다. |

@@ -173,7 +173,7 @@ $env:AZD_CONTAINER_RUNTIME = 'podman'
 | `azd provision`이 배포 전 경고를 표시하고 계속할지 물음 | 경고 내용을 확인한 뒤 결정합니다. `AllowAllWindowsAzureIps`에 예약어가 있다는 경고는 Azure SQL이 Azure 서비스 허용 규칙에 쓰는 고정 이름이므로 이 규칙을 승인했다면 계속할 수 있습니다. 역할 할당 권한을 확인하지 못했다는 경고는 `az login`한 사용자에게 역할 할당 권한(Owner 또는 Role Based Access Control Administrator)이 있는지 확인합니다. |
 | 사용자 할당 관리 ID를 만들 때 `BadRequest: Bad request.` | 구독에서 사용자 할당 관리 ID를 만들 수 없는 경우입니다. `az identity create`로도 같은 오류가 나는지 확인합니다. Copilot app 채팅에 오류를 전달해 웹 앱이 시스템 할당 관리 ID를 쓰도록 Bicep과 앱 설정을 바꾸고, 변경 범위를 검토한 뒤 다시 프로비저닝합니다. DB 초기화 스크립트는 시스템 할당 관리 ID도 찾아 Container App 이름으로 DB 사용자를 만듭니다. |
 | 시스템 할당 관리 ID를 쓰는 Container App을 만들 때 레지스트리 인증 오류가 나거나 프로비저닝이 끝나지 않음 | 앱을 만들 때 레지스트리를 설정하면 AcrPull 역할이 생기기 전에 인증을 확인합니다. Copilot app 채팅에 오류를 전달해 앱을 레지스트리 설정 없이 임시 이미지로 먼저 만들고, AcrPull 역할을 부여한 뒤 레지스트리를 설정하도록 Bicep을 나눕니다. [05 스냅샷](../../snapshots/dotnet/05/infra/web-app.bicep)이 이 구성을 사용합니다. 이전 배포가 아직 진행 중이면 Azure 포털의 리소스 그룹 **배포**에서 끝난 것을 확인한 뒤 다시 프로비저닝합니다. |
-| 오류 뒤 azd가 GitHub Copilot의 도움을 받을지 물음 | `Explain this error`로 원인을 확인하거나 `Skip`을 선택합니다. 변경 범위를 검토하지 않은 상태에서 `Fix this error`로 자동 수정하지 않습니다. |
+| 오류 뒤 azd가 GitHub Copilot의 도움을 받을지 물음 | `Explain this error`로 원인을 확인하거나 `Skip`을 선택합니다. 변경 범위를 검토하지 않은 상태에서 `Fix this error`로 자동 수정하지 않습니다. 이 질문이 떠 있는 동안 다음 명령을 입력하고 Enter를 누르면 항목이 선택될 수 있으므로, 오류가 나면 화면을 먼저 확인합니다. |
 | ACR Tasks 제한 | `remoteBuild: false`와 로컬 엔진을 유지합니다. 무료 구독 제한을 권한 우회로 해결하지 않습니다. |
 | `azd package` 실패 | Dockerfile과 빌드 컨텍스트, .NET 프로젝트 경로, .NET 10 Linux 기본 이미지, 디스크, 메모리와 엔진을 확인합니다. |
 | `azd deploy`가 다시 빌드함 | 가능한 동작입니다. 패키징 후 소스를 바꾸지 않고 실제 게시 및 배포된 이미지의 태그와 다이제스트를 기록합니다. |

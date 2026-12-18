@@ -64,6 +64,18 @@ try {
         Assert-True ($result.Code -ne 0) "$version existing backup is rejected"
         Assert-True ((Get-Content -LiteralPath (Join-Path $existingBackup "java-$version\marker.txt") -Raw) -eq 'do-not-overwrite') "$version existing backup is preserved"
         Assert-True ((Get-Content -LiteralPath (Join-Path $existingBackup 'java\pom.xml') -Raw) -eq 'original') "$version app is unchanged after rejection"
+
+        # Windows cannot move a folder while a file inside it is open, as with the windows left by startapp.cmd.
+        if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+            $locked = New-Fixture "locked-$version" $version
+            $handle = [IO.File]::Open((Join-Path $locked 'java\web\marker.txt'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+            try { $result = Invoke-SnapshotScript $locked }
+            finally { $handle.Dispose() }
+            Assert-True ($result.Code -ne 0 -and $result.Output -like '*Close programs that use the folder*') "$version locked app folder explains what to close: $($result.Output)"
+            Assert-True ((Get-Content -LiteralPath (Join-Path $locked 'java\pom.xml') -Raw) -eq 'original' -and
+                -not (Test-Path -LiteralPath (Join-Path $locked "java-$version")) -and
+                -not (Get-ChildItem -LiteralPath $locked -Directory -Filter '.java-snapshot-*')) "$version locked app folder is left unchanged"
+        }
     }
 
     . (Join-Path $root 'scripts\apply-java-04-2-snapshot.ps1')

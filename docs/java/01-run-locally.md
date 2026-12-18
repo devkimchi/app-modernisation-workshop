@@ -120,6 +120,8 @@ Select-String -Path "<web-로그-경로>" -Pattern 'error|exception|connection r
 ./scripts/stopapp.cmd
 ```
 
+Windows에서는 종료 스크립트가 web과 worker 프로세스만 종료하고 시작 스크립트가 띄운 **Web Module**과 **Worker Module** 창은 남겨 둡니다. 두 창을 닫습니다. 창이 열려 있으면 이후 스냅샷 적용 스크립트가 `java` 폴더를 옮기지 못합니다.
+
 ## 원본 앱 상태 커밋
 
 개인 실습용으로 복제한 저장소에 원본 앱의 상태를 커밋으로 남깁니다. 기존 `.gitignore` 규칙을 유지하고 빌드 결과물과 비밀정보를 커밋 대상에서 제외합니다. `local.storage.directory`를 바꿨다면 해당 경로도 제외합니다.

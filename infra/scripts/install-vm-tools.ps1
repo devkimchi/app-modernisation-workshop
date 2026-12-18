@@ -595,6 +595,9 @@ function Invoke-VmToolInstallation {
         @{ Name='SQL Server LocalDB'; Run={ Install-VmLocalDb } },
         @{ Name='Framework build and run tools'; Run={ Test-VmFrameworkTools } },
         @{ Group='[5/8] Database and containers'; Name='PostgreSQL 18 client'; Run={ Install-VmPostgresClient } },
+        @{ Name='Go sqlcmd'; Run={
+            Install-VmPackage Microsoft.Sqlcmd 'Go sqlcmd' -TestInstalled { [bool](Find-WorkshopGoSqlcmd) }
+        } },
         @{ Name='Docker Desktop'; Run={
             Install-VmPackage Docker.DockerDesktop 'Docker Desktop (WSL2 backend)' -TestInstalled {
                 Test-VmDesktopApp @((Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'))

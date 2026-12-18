@@ -894,6 +894,7 @@ function Enable-WindowsOptionalFeature {
             $script:InstallationOrder.Add($Id)
             if ($Id -in @('GitHub.cli','GitHub.Copilot')) { $script:CliSteps.Add($Id) }
             if ($Id -eq 'GitHub.Copilot') { $script:CopilotCliCheck=$TestInstalled }
+            if ($Id -eq 'Microsoft.Sqlcmd') { $script:SqlcmdCheck=$TestInstalled }
             return $true
         }
         function Install-VmNvm { $script:InstallationOrder.Add('Node'); $script:CliSteps.Add('nvm'); return $true }
@@ -926,7 +927,7 @@ function Enable-WindowsOptionalFeature {
                 'WSL2', 'Ubuntu', 'MSMQ', 'Microsoft.VCRedist.2015+.x64',
                 'Microsoft.DotNet.Framework.Runtime', 'SDK10', 'SDK11', 'Node',
                 'BuildTools', 'IIS', 'LocalDB', 'FrameworkCheck',
-                'PostgreSQL', 'Docker.DockerDesktop', 'Git.Git', 'GitHub.cli', 'GitHub.Copilot',
+                'PostgreSQL', 'Microsoft.Sqlcmd', 'Docker.DockerDesktop', 'Git.Git', 'GitHub.cli', 'GitHub.Copilot',
                 'Microsoft.AzureCLI', 'Microsoft.Azd', 'Microsoft.VisualStudioCode',
                 'CopilotApp', 'GitHub.Copilot.modernization.agent'
             )
@@ -951,6 +952,11 @@ function Enable-WindowsOptionalFeature {
             Assert-True (& $script:CopilotCliCheck) 'working Copilot CLI is recognized as installed'
             $script:CopilotCliCode=1
             Assert-True (-not (& $script:CopilotCliCheck)) 'failed Copilot CLI probe does not count as installed'
+            $script:GoSqlcmd=$null
+            function Find-WorkshopGoSqlcmd { return $script:GoSqlcmd }
+            Assert-True (-not (& $script:SqlcmdCheck)) 'Go sqlcmd step is not ready when the shared check finds no Go sqlcmd'
+            $script:GoSqlcmd=[pscustomobject]@{ Path='C:\fixture\SqlCmd\sqlcmd.exe'; Version='1.8.2' }
+            Assert-True (& $script:SqlcmdCheck) 'Go sqlcmd step uses the shared Go sqlcmd check'
             foreach ($case in @(
                 @{ Status='PASS'; Color='Green' },
                 @{ Status='MANUAL'; Color='Cyan' },

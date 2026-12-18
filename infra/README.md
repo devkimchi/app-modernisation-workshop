@@ -99,6 +99,7 @@ VM은 Entra ID 로그인과 Managed Identity를 사용하지 않습니다. 배�
 | 4. .NET Framework 도구 | SQL Server LocalDB | Microsoft 공식 SQL Server 2025 Express LocalDB x64 MSI. SHA-256과 Microsoft 서명 확인. DB와 인스턴스는 생성하지 않음 |
 | 4. .NET Framework 도구 | 빌드 및 실행 도구 확인 | 4.8 Targeting Pack, MSBuild 웹 빌드 도구, IIS Express와 SQL Server LocalDB 확인. DB 생성과 초기화는 하지 않음 |
 | 5. DB 및 컨테이너 | PostgreSQL 18 클라이언트 | `PostgreSQL.PostgreSQL.18`의 `commandlinetools`만 설치하고 실행 확인. 동의 후 사용자 PATH에 추가. 서버, pgAdmin, Stack Builder는 설치하지 않고 DB도 생성하지 않음 |
+| 5. DB 및 컨테이너 | Go sqlcmd | `Microsoft.Sqlcmd`. `PATH`의 `sqlcmd` 중 Go 버전이 있는지 확인하고, 없을 때만 설치. 기존 ODBC 버전은 유지 |
 | 5. DB 및 컨테이너 | Docker Desktop | WSL2 백엔드로 설치. 최초 실행과 약관 확인은 수동 진행 |
 | 6. GitHub 도구 | Git | `Git.Git` |
 | 6. GitHub 도구 | GitHub CLI | `GitHub.cli`, 2.45.0 이상 |
@@ -109,7 +110,7 @@ VM은 Entra ID 로그인과 Managed Identity를 사용하지 않습니다. 배�
 | 8. 편집기 및 현대화 도구 | GitHub Copilot app | 공식 `github/app` 최신 정식 x64 MSI. SHA-256과 GitHub 서명 확인 |
 | 8. 편집기 및 현대화 도구 | Modernize CLI | `GitHub.Copilot.modernization.agent`. `modernize --version`으로 확인 |
 
-PostgreSQL 18 클라이언트 설치 후 PATH 변경을 반영하려면 Windows Terminal을 완전히 종료하고 다시 여세요. `psql --version`을 실행해 18.x 버전이 표시되는지 확인하세요.
+PostgreSQL 18 클라이언트와 Go sqlcmd 설치 후 PATH 변경을 반영하려면 Windows Terminal을 완전히 종료하고 다시 여세요. `psql --version`을 실행해 18.x 버전이 표시되는지, `sqlcmd --version`을 실행해 Go sqlcmd의 버전이 표시되는지 확인하세요.
 
 ### 설치 후 수동 작업
 

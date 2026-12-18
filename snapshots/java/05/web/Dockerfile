@@ -1,46 +1,25 @@
 # syntax=docker/dockerfile:1
-# Build context MUST be the repository root (java/), not web/, because this is a
-# multi-module Maven reactor build (root pom.xml + web + worker submodules).
-# Example: docker build -f web/Dockerfile -t assets-manager-web:v1 .
-
-############################
-# Stage 1: build (Maven reactor)
-############################
-FROM mcr.microsoft.com/openjdk/jdk:25-azurelinux AS build
-WORKDIR /workspace
-
-# Install tar, required by the Maven wrapper download/unpack on this base image.
-RUN tdnf install -y tar gzip && tdnf clean all
-
-# Copy the Maven wrapper and reactor POMs first to maximize Docker layer caching
-# for dependency resolution across rebuilds.
-COPY mvnw mvnw.cmd ./
+# Build context: java/ root (parent pom required). Official Eclipse Temurin JDK 25 (GA).
+# Run the Maven build on the host architecture ($BUILDPLATFORM) to produce a platform-independent JAR cleanly on ARM64 and AMD64 hosts.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
+WORKDIR /src
 COPY .mvn .mvn
-COPY pom.xml ./
+COPY mvnw pom.xml ./
 COPY web/pom.xml web/pom.xml
 COPY worker/pom.xml worker/pom.xml
-RUN chmod +x mvnw
-
-# Pre-fetch dependencies for both modules (best-effort; offline flag not required).
-RUN ./mvnw -q -pl web -am dependency:go-offline
-
-# Now copy sources and build only the web module and its reactor dependencies.
 COPY web/src web/src
 COPY worker/src worker/src
-RUN ./mvnw -q -pl web -am clean package -DskipTests
+RUN chmod +x mvnw && ./mvnw -B -q -pl web -am package -DskipTests \
+ && cp web/target/assets-manager-web-*-SNAPSHOT.jar /tmp/app.jar
 
-############################
-# Stage 2: runtime (distroless, non-root)
-############################
-FROM mcr.microsoft.com/openjdk/jdk:25-distroless
+FROM eclipse-temurin:25-jre AS runtime
+RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
 WORKDIR /app
-
-# Base image ships a non-root "app" user.
-USER app
-
-COPY --from=build --chown=app:app /workspace/web/target/assets-manager-web-*.jar /app/app.jar
-
-# Matches Container Apps ingress targetPort (infra/main.bicep: webContainerApp targetPort = 8080).
+COPY --from=build --chown=10001:10001 /tmp/app.jar app.jar
+USER 10001:10001
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
 EXPOSE 8080
-
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+# No actuator in the app: health = TCP connect to the HTTP port
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
+  CMD bash -c "exec 3<>/dev/tcp/127.0.0.1/8080" || exit 1
+ENTRYPOINT ["java","-jar","/app/app.jar"]

@@ -2,8 +2,8 @@
   "version": "1.0.0",
   "producer": "Java AppCAT CLI",
   "metadata": {
-    "analysisStartTime": "2026-11-23T02:16:13.5030927Z",
-    "analysisEndTime": "2026-11-23T02:17:12.9710016Z",
+    "analysisStartTime": "2026-12-15T15:49:44.704172Z",
+    "analysisEndTime": "2026-12-15T15:49:57.66569Z",
     "status": "Complete",
     "privacyMode": "Protected",
     "privacyModeHelpUrl": "https://aka.ms/appcat-privacy-mode",
@@ -71,24 +71,24 @@
       },
       "incidents": [
         {
-          "ruleId": "azure-java-version-02000",
-          "incidentId": "9e67bf12-5ea1-4755-8649-0fbba7ab6e65",
-          "location": "pom.xml",
+          "ruleId": "spring-framework-version-01000",
+          "incidentId": "eecd2f95-7b1e-4506-8b61-113b930bb75e",
+          "location": "worker/pom.xml",
           "locationKind": "File",
-          "line": 19,
+          "line": 27,
           "column": 0,
           "targets": {
             "azure-aks": {
               "effort": 8,
-              "severity": "optional"
+              "severity": "mandatory"
             },
             "azure-appservice": {
               "effort": 8,
-              "severity": "optional"
+              "severity": "mandatory"
             },
             "azure-container-apps": {
               "effort": 8,
-              "severity": "optional"
+              "severity": "mandatory"
             }
           },
           "labels": [
@@ -98,7 +98,85 @@
         },
         {
           "ruleId": "spring-framework-version-01000",
-          "incidentId": "b1e63759-8ed8-46ed-b45c-56356b32b047",
+          "incidentId": "1ab94f91-d83e-4067-879a-6f7f25bdb09d",
+          "location": "worker/pom.xml",
+          "locationKind": "File",
+          "line": 23,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "spring-framework-version-01000",
+          "incidentId": "9f127526-3015-40c2-9891-85df5a9bf71f",
+          "location": "worker/pom.xml",
+          "locationKind": "File",
+          "line": 49,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "spring-framework-version-01000",
+          "incidentId": "4bdf8674-35a6-4cc1-a10e-0bb4f53745a4",
+          "location": "worker/pom.xml",
+          "locationKind": "File",
+          "line": 40,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "spring-framework-version-01000",
+          "incidentId": "bda30790-6092-4574-a0df-5de1cf860081",
           "location": "web/pom.xml",
           "locationKind": "File",
           "line": 27,
@@ -124,33 +202,7 @@
         },
         {
           "ruleId": "spring-framework-version-01000",
-          "incidentId": "37814a28-c76e-4e08-8567-679c68b1af07",
-          "location": "web/pom.xml",
-          "locationKind": "File",
-          "line": 60,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-framework-version-01000",
-          "incidentId": "97b843a0-6568-4cc9-bbd2-be8da3572f54",
+          "incidentId": "02e13742-ae77-4ccd-aedb-8d80422c8f19",
           "location": "web/pom.xml",
           "locationKind": "File",
           "line": 31,
@@ -176,267 +228,7 @@
         },
         {
           "ruleId": "spring-framework-version-01000",
-          "incidentId": "a0508d89-7a49-4a7c-8407-96c8b8d64920",
-          "location": "web/pom.xml",
-          "locationKind": "File",
-          "line": 55,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-framework-version-01000",
-          "incidentId": "7e26b833-63d5-485d-a57a-7da8e91941cb",
-          "location": "worker/pom.xml",
-          "locationKind": "File",
-          "line": 23,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-framework-version-01000",
-          "incidentId": "345f44e0-f75a-47e8-84d0-eeca08a93d06",
-          "location": "worker/pom.xml",
-          "locationKind": "File",
-          "line": 49,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-framework-version-01000",
-          "incidentId": "dc270cb2-ea8a-464c-9730-80638948cc4d",
-          "location": "worker/pom.xml",
-          "locationKind": "File",
-          "line": 27,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-framework-version-01000",
-          "incidentId": "e0b3f8e1-0fbf-48b0-a6b5-d0a18e0f4698",
-          "location": "worker/pom.xml",
-          "locationKind": "File",
-          "line": 40,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "44b9f1cc-e430-4bef-8b0e-362a8c3c84f4",
-          "location": "worker/pom.xml",
-          "locationKind": "File",
-          "line": 49,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "295feb99-f538-437e-9e89-af3836a62154",
-          "location": "worker/pom.xml",
-          "locationKind": "File",
-          "line": 40,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "33fa8b91-2572-4cd5-9f47-bba6886ae8d0",
-          "location": "worker/pom.xml",
-          "locationKind": "File",
-          "line": 27,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "c0d6b704-0e1e-468e-af1e-3a955eb4b1f3",
-          "location": "worker/pom.xml",
-          "locationKind": "File",
-          "line": 23,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "5ba4cd72-1eab-4ec2-afc5-534c75f1b523",
-          "location": "web/pom.xml",
-          "locationKind": "File",
-          "line": 27,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "4a4a0352-05bb-49ca-8c1b-60b26298e096",
+          "incidentId": "d866d104-5e8a-41c3-bef9-e1e80b40a28e",
           "location": "web/pom.xml",
           "locationKind": "File",
           "line": 60,
@@ -461,9 +253,61 @@
           ]
         },
         {
-          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "0ab4349d-a41c-4a56-aaa1-07e7db5f9d75",
+          "ruleId": "spring-framework-version-01000",
+          "incidentId": "4058022b-e708-40da-9f55-1daba2e46b51",
           "location": "web/pom.xml",
+          "locationKind": "File",
+          "line": 55,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
+          "incidentId": "d1bd1708-dc9e-47b4-b13b-bb7a8d99b479",
+          "location": "worker/pom.xml",
+          "locationKind": "File",
+          "line": 40,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
+          "incidentId": "1dddd584-b0f5-4c12-8da1-c63d5970edfa",
+          "location": "worker/pom.xml",
           "locationKind": "File",
           "line": 23,
           "column": 0,
@@ -488,7 +332,59 @@
         },
         {
           "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "d4929bdc-229e-4450-994e-918067aece5d",
+          "incidentId": "c63e20b6-145b-4fe9-aa33-3bcda33d90e2",
+          "location": "worker/pom.xml",
+          "locationKind": "File",
+          "line": 49,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
+          "incidentId": "deb5aa58-b59e-4d20-a063-537bd4a25e08",
+          "location": "worker/pom.xml",
+          "locationKind": "File",
+          "line": 27,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
+          "incidentId": "d9d2a182-6516-40af-b993-b0cb357e9fe0",
           "location": "web/pom.xml",
           "locationKind": "File",
           "line": 39,
@@ -514,7 +410,33 @@
         },
         {
           "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "4c9e9a0a-7c12-450e-ad3c-029750b0dff0",
+          "incidentId": "7647bbf3-676c-4f74-820e-be424c812e4f",
+          "location": "web/pom.xml",
+          "locationKind": "File",
+          "line": 60,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
+          "incidentId": "48d2fe8c-358e-4ca2-a00c-475b15778c8e",
           "location": "web/pom.xml",
           "locationKind": "File",
           "line": 55,
@@ -540,33 +462,7 @@
         },
         {
           "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "e2936ec5-af18-4eb6-b596-d879c1488f1d",
-          "location": "web/pom.xml",
-          "locationKind": "File",
-          "line": 45,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 8,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 8,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=azure/springboot"
-          ]
-        },
-        {
-          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
-          "incidentId": "ee7d305b-7726-412d-8aad-01d5518c95ef",
+          "incidentId": "85b2c7ff-7c83-499c-945e-c1b8f79146a6",
           "location": "web/pom.xml",
           "locationKind": "File",
           "line": 31,
@@ -591,8 +487,112 @@
           ]
         },
         {
+          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
+          "incidentId": "d7645087-4622-469e-936e-fac330c44be1",
+          "location": "web/pom.xml",
+          "locationKind": "File",
+          "line": 23,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
+          "incidentId": "de092b86-835d-4bb0-adfa-1cae295e80e4",
+          "location": "web/pom.xml",
+          "locationKind": "File",
+          "line": 27,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "spring-boot-to-azure-spring-boot-version-01000",
+          "incidentId": "53c19181-6c35-44f8-9f6c-2e3292f4f401",
+          "location": "web/pom.xml",
+          "locationKind": "File",
+          "line": 45,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
+          "ruleId": "azure-java-version-02000",
+          "incidentId": "5ff65e5a-4c42-468c-92f4-2e91f562212c",
+          "location": "pom.xml",
+          "locationKind": "File",
+          "line": 19,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 8,
+              "severity": "optional"
+            },
+            "azure-appservice": {
+              "effort": 8,
+              "severity": "optional"
+            },
+            "azure-container-apps": {
+              "effort": 8,
+              "severity": "optional"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=azure/springboot"
+          ]
+        },
+        {
           "ruleId": "localhost-jdbc-00002",
-          "incidentId": "35125658-93ef-4a27-bd6d-b23de9b88002",
+          "incidentId": "5792cb6b-b618-4bad-b93b-30a9fa1211c8",
           "location": "web/src/main/resources/application.properties",
           "locationKind": "File",
           "line": 20,
@@ -618,7 +618,7 @@
         },
         {
           "ruleId": "localhost-jdbc-00002",
-          "incidentId": "686f3cbe-1f73-4319-a466-a16d333780e0",
+          "incidentId": "a9a00fac-dcb4-4988-8cdc-d1ed6800306e",
           "location": "worker/src/main/resources/application.properties",
           "locationKind": "File",
           "line": 17,
@@ -644,7 +644,7 @@
         },
         {
           "ruleId": "localhost-00004",
-          "incidentId": "47b21bfa-7304-42c9-8954-dac39a870886",
+          "incidentId": "4d6019e7-5bf2-4550-bdcb-c3a03f297635",
           "location": "worker/src/main/resources/application.properties",
           "locationKind": "File",
           "line": 11,
@@ -670,7 +670,7 @@
         },
         {
           "ruleId": "localhost-00004",
-          "incidentId": "b4550d84-b594-4ada-b83b-4efde797ce6f",
+          "incidentId": "bab659a2-7f42-40e8-942c-ef7c541860bc",
           "location": "web/src/main/resources/application.properties",
           "locationKind": "File",
           "line": 14,
@@ -695,8 +695,28 @@
           ]
         },
         {
+          "ruleId": "dockerfile-00000",
+          "incidentId": "288ebf1c-19e9-4ab8-ad5d-85ef171fd7db",
+          "location": "",
+          "locationKind": "",
+          "targets": {
+            "azure-aks": {
+              "effort": 3,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 3,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=cloud-readiness"
+          ]
+        },
+        {
           "ruleId": "local-storage-00005",
-          "incidentId": "5d4cd5be-3f63-4336-858e-47393c85da77",
+          "incidentId": "6398f7f5-e74f-4a3e-9a7f-74897b1e33f6",
           "location": "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
           "locationKind": "File",
           "line": 17,
@@ -722,7 +742,7 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "0b00a474-7ab7-48a9-bb35-973209794bc1",
+          "incidentId": "d11f649d-f4c5-455e-9748-899314755f86",
           "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java",
           "locationKind": "File",
           "line": 17,
@@ -748,7 +768,7 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "f9a56b29-887b-4716-8e98-4f2f41fa8ba2",
+          "incidentId": "837fc083-30b0-4a6b-a867-18f140c35b42",
           "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java",
           "locationKind": "File",
           "line": 16,
@@ -774,7 +794,7 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "02075b7e-94ed-4105-be34-c7daa36b3977",
+          "incidentId": "aa9c8542-87a6-4bc1-842f-344593180531",
           "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/FileProcessor.java",
           "locationKind": "File",
           "line": 3,
@@ -800,7 +820,7 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "fa39fbbd-975d-41e7-92b6-b0ebb94e4fe0",
+          "incidentId": "a302afc3-b31c-4fa7-949e-733b2d896af7",
           "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
           "locationKind": "File",
           "line": 7,
@@ -826,59 +846,7 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "34fae1cc-b068-4b93-a9a0-47e9cc9d4a5f",
-          "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
-          "locationKind": "File",
-          "line": 8,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 3,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 3,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 3,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=cloud-readiness"
-          ]
-        },
-        {
-          "ruleId": "local-storage-00005",
-          "incidentId": "09cff264-4653-40d5-8ff6-ef74191112b4",
-          "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
-          "locationKind": "File",
-          "line": 9,
-          "column": 0,
-          "targets": {
-            "azure-aks": {
-              "effort": 3,
-              "severity": "mandatory"
-            },
-            "azure-appservice": {
-              "effort": 3,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 3,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=cloud-readiness"
-          ]
-        },
-        {
-          "ruleId": "local-storage-00005",
-          "incidentId": "7ecfbef3-3ae2-4315-a23b-1b06b8b1ecac",
+          "incidentId": "9cda6071-c4d3-4368-b5b2-82e02ac7f9a1",
           "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
           "locationKind": "File",
           "line": 10,
@@ -904,10 +872,10 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "5dc73f19-3922-49c8-82e6-9d3cc559f69c",
-          "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/S3FileProcessingService.java",
+          "incidentId": "4cff4750-0b34-4c16-8b7d-a20db9bb7d98",
+          "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
           "locationKind": "File",
-          "line": 15,
+          "line": 8,
           "column": 0,
           "targets": {
             "azure-aks": {
@@ -930,7 +898,59 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "b9601fcc-4776-4724-970c-8ef215689639",
+          "incidentId": "bb67bfad-48ee-4309-b64c-153f13521523",
+          "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
+          "locationKind": "File",
+          "line": 9,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 3,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 3,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 3,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=cloud-readiness"
+          ]
+        },
+        {
+          "ruleId": "local-storage-00005",
+          "incidentId": "643a56b8-80ab-4a0e-b53d-bc07998eee33",
+          "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/S3FileProcessingService.java",
+          "locationKind": "File",
+          "line": 16,
+          "column": 0,
+          "targets": {
+            "azure-aks": {
+              "effort": 3,
+              "severity": "mandatory"
+            },
+            "azure-appservice": {
+              "effort": 3,
+              "severity": "mandatory"
+            },
+            "azure-container-apps": {
+              "effort": 3,
+              "severity": "mandatory"
+            }
+          },
+          "labels": [
+            "type=violation",
+            "ruleset=cloud-readiness"
+          ]
+        },
+        {
+          "ruleId": "local-storage-00005",
+          "incidentId": "0381b5e7-1d62-48ca-8912-e86aefa607c1",
           "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/S3FileProcessingService.java",
           "locationKind": "File",
           "line": 17,
@@ -956,10 +976,10 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "e2ded614-97fe-4d68-a46d-65321e3d32ce",
+          "incidentId": "9477b992-65bf-4736-938c-5aa3a9eea6f8",
           "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/S3FileProcessingService.java",
           "locationKind": "File",
-          "line": 16,
+          "line": 15,
           "column": 0,
           "targets": {
             "azure-aks": {
@@ -982,7 +1002,7 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "2c2d187f-c557-4d2d-8343-dda37da784d1",
+          "incidentId": "c35137aa-b109-4bb1-bd9e-47b1fc38f190",
           "location": "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
           "locationKind": "File",
           "line": 16,
@@ -1008,7 +1028,7 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "319d1946-0de3-4676-82b8-b29326e61689",
+          "incidentId": "430dc63f-c3d4-4ac2-887c-5c6187a7f7bb",
           "location": "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
           "locationKind": "File",
           "line": 43,
@@ -1034,7 +1054,7 @@
         },
         {
           "ruleId": "local-storage-00005",
-          "incidentId": "54e45bb8-d156-410a-b520-985e76d2f81b",
+          "incidentId": "d34faf9c-827c-424c-9f41-5572b225c06e",
           "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
           "locationKind": "File",
           "line": 27,
@@ -1059,28 +1079,8 @@
           ]
         },
         {
-          "ruleId": "dockerfile-00000",
-          "incidentId": "199b8f88-d144-4578-9c90-57d931180b93",
-          "location": "",
-          "locationKind": "",
-          "targets": {
-            "azure-aks": {
-              "effort": 3,
-              "severity": "mandatory"
-            },
-            "azure-container-apps": {
-              "effort": 3,
-              "severity": "mandatory"
-            }
-          },
-          "labels": [
-            "type=violation",
-            "ruleset=cloud-readiness"
-          ]
-        },
-        {
           "ruleId": "java-11-deprecate-javaee-00001",
-          "incidentId": "0a917577-cb2e-4d71-939c-4582b116919f",
+          "incidentId": "df030689-aad3-43fa-b7f6-1ddc69042757",
           "location": "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
           "locationKind": "File",
           "line": 14,
@@ -1106,7 +1106,7 @@
         },
         {
           "ruleId": "java-11-deprecate-javaee-00001",
-          "incidentId": "4a0942bf-4c71-4958-b914-2b723b565d42",
+          "incidentId": "2fba3fad-9d8c-4d37-9e96-35ecc1080580",
           "location": "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
           "locationKind": "File",
           "line": 6,
@@ -2490,199 +2490,6 @@
         "explanation": "[CVE-2026-42198](https://github.com/advisories/GHSA-98qh-xjc8-98pq): pgjdbc: Unbounded PBKDF2 iterations in SCRAM authentication allows CPU exhaustion DoS\n\nSeverity: HIGH\n\nAffected dependencies:\n  - org.postgresql:postgresql:42.3.8 (declared at web/pom.xml:62, worker/pom.xml:51)\n\nRecommended fix:\n  - Upgrade org.postgresql:postgresql to 42.7.11 or later"
       },
       "storyPoint": 1
-    },
-    {
-      "id": "CWE-477",
-      "title": "Use of Obsolete Function",
-      "category": "Code Quality",
-      "severity": "optional",
-      "description": "The code uses deprecated or obsolete functions, which suggests that the code has not been actively reviewed or maintained.",
-      "evidence": {
-        "files": [
-          "web/src/main/java/com/microsoft/migration/assets/config/WebMvcConfig.java"
-        ],
-        "explanation": "The WebMvcConfigurer implementation in WebMvcConfig extends deprecated WebMvcConfigurerAdapter, and its nested interceptor extends deprecated HandlerInterceptorAdapter."
-      },
-      "storyPoint": 1
-    },
-    {
-      "id": "CWE-681",
-      "title": "Incorrect Conversion between Numeric Types",
-      "category": "Code Quality",
-      "severity": "potential",
-      "description": "When converting from one data type to another, such as long to integer, data can be omitted or translated in a way that produces unexpected values. When the resulting values are used in a sensitive context, then dangerous behaviors may occur.",
-      "evidence": {
-        "files": [
-          "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java"
-        ],
-        "explanation": "In generateThumbnail, double-derived thumbnail dimensions are converted directly to int using (int) (maxDimension / aspectRatio) and (int) (maxDimension * aspectRatio). Extreme aspect ratios can truncate the result to zero, which is then passed to scaling and BufferedImage operations as an invalid dimension."
-      },
-      "storyPoint": 3
-    },
-    {
-      "id": "CWE-682",
-      "title": "Incorrect Calculation",
-      "category": "Code Quality",
-      "severity": "potential",
-      "description": "The product performs a calculation that generates incorrect or unintended results that are later used in security-critical decisions or resource management.",
-      "evidence": {
-        "files": [
-          "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java"
-        ],
-        "explanation": "The generateThumbnail dimension calculation can yield zero-width or zero-height values for extreme image aspect ratios, after which progressiveScaling and scaleImage perform resource operations with invalid dimensions."
-      },
-      "storyPoint": 5
-    },
-    {
-      "id": "CWE-772",
-      "title": "Missing Release of Resource after Effective Lifetime",
-      "category": "Code Quality",
-      "severity": "potential",
-      "description": "The product does not release a resource after its effective lifetime has ended, i.e., after the resource is no longer needed.",
-      "evidence": {
-        "files": [
-          "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java"
-        ],
-        "explanation": "generateThumbnail creates ImageOutputStream resources and closes them only in the normal success path after write and dispose operations. If writer setup or image writing throws, the stream and writer resources are not released by a try-with-resources or finally block."
-      },
-      "storyPoint": 3
-    },
-    {
-      "id": "CWE-662",
-      "title": "Improper Synchronization",
-      "category": "Concurrency \u0026 Synchronization",
-      "severity": "potential",
-      "description": "The product utilizes multiple threads or processes to allow temporary access to a shared resource that can only be exclusive to one process at a time, but it does not properly synchronize these actions, which might cause simultaneous accesses of this resource by multiple threads or processes.",
-      "evidence": {
-        "files": [
-          "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
-          "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java"
-        ],
-        "explanation": "LocalFileStorageService.uploadObject() and deleteObject() (lines 95 and 124) overwrite or delete shared files under rootLocation while the web application is serving requests concurrently. LocalFileProcessingService.uploadThumbnail() (line 49) writes to the same rootLocation filename space without synchronization, so concurrent thumbnail writes, original uploads, and deletions can access the same exclusive file path simultaneously."
-      },
-      "storyPoint": 8
-    },
-    {
-      "id": "CWE-820",
-      "title": "Missing Synchronization",
-      "category": "Concurrency \u0026 Synchronization",
-      "severity": "potential",
-      "description": "The product utilizes a shared resource in a concurrent manner but does not attempt to synchronize access to the resource.",
-      "evidence": {
-        "files": [
-          "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
-          "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java"
-        ],
-        "explanation": "Concurrent web requests use Files.copy(..., REPLACE_EXISTING) and Files.delete() on shared local storage paths (LocalFileStorageService lines 95 and 124), and the worker service writes thumbnails to derived paths (LocalFileProcessingService line 49) without any lock or synchronization mechanism."
-      },
-      "storyPoint": 8
-    },
-    {
-      "id": "CWE-259",
-      "title": "Use of Hard-coded Password",
-      "category": "Credentials \u0026 Secrets",
-      "severity": "optional",
-      "description": "The product contains a hard-coded password, which it uses for its own inbound authentication or for outbound communication to external components.",
-      "evidence": {
-        "files": [
-          "scripts/startapp.sh",
-          "scripts/startapp.cmd"
-        ],
-        "explanation": "The PostgreSQL startup scripts hard-code the password as POSTGRES_PASSWORD=postgres (scripts/startapp.sh line 11 and scripts/startapp.cmd line 9) for the database container\u0027s inbound authentication."
-      },
-      "storyPoint": 5
-    },
-    {
-      "id": "CWE-798",
-      "title": "Use of Hard-coded Credentials",
-      "category": "Credentials \u0026 Secrets",
-      "severity": "optional",
-      "description": "The product contains hard-coded credentials, such as a password or cryptographic key.",
-      "evidence": {
-        "files": [
-          "scripts/startapp.sh",
-          "scripts/startapp.cmd"
-        ],
-        "explanation": "The PostgreSQL username and password are hard-coded together for container startup: POSTGRES_USER=postgres and POSTGRES_PASSWORD=postgres (scripts/startapp.sh lines 10-11 and scripts/startapp.cmd line 9)."
-      },
-      "storyPoint": 5
-    },
-    {
-      "id": "CWE-22",
-      "title": "Improper Limitation of a Pathname to a Restricted Directory (\u0027Path Traversal\u0027)",
-      "category": "File \u0026 Path Security",
-      "severity": "optional",
-      "description": "The product uses external input to construct a pathname that is intended to identify a file or directory that is located underneath a restricted parent directory, but the product does not properly neutralize special elements within the pathname that can cause the pathname to resolve to a location that is outside of the restricted directory.",
-      "evidence": {
-        "files": [
-          "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
-          "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java"
-        ],
-        "explanation": "LocalFileStorageService resolves external names and keys directly under rootLocation without verifying the normalized result remains beneath the restricted directory. Upload uses originalFilename at lines 89-95, and get/delete use path variables as keys at lines 109-129; S3Controller exposes these operations through /view/{key} and /delete/{key} at lines 80-99."
-      },
-      "storyPoint": 8
-    },
-    {
-      "id": "CWE-23",
-      "title": "Relative Path Traversal",
-      "category": "File \u0026 Path Security",
-      "severity": "optional",
-      "description": "The product uses external input to construct a pathname that should be within a restricted directory, but it does not properly neutralize sequences such as .. that can resolve to a location that is outside of that directory.",
-      "evidence": {
-        "files": [
-          "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
-        ],
-        "explanation": "getObject, deleteObject, and thumbnail deletion at lines 109-129 call rootLocation.resolve(key) and do not normalize and enforce a rootLocation containment check. An external key containing relative traversal sequences can therefore resolve outside the storage directory."
-      },
-      "storyPoint": 5
-    },
-    {
-      "id": "CWE-36",
-      "title": "Absolute Path Traversal",
-      "category": "File \u0026 Path Security",
-      "severity": "optional",
-      "description": "The product uses external input to construct a pathname that should be within a restricted directory, but it does not properly neutralize absolute path sequences such as /abs/path that can resolve to a location that is outside of that directory.",
-      "evidence": {
-        "files": [
-          "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
-        ],
-        "explanation": "The upload filename and get/delete keys are passed to Path.resolve at lines 94, 110, 120, and 129. Java Path.resolve treats an absolute external path as overriding rootLocation, and no absolute-path or containment validation is performed."
-      },
-      "storyPoint": 5
-    },
-    {
-      "id": "CWE-434",
-      "title": "Unrestricted Upload of File with Dangerous Type",
-      "category": "File \u0026 Path Security",
-      "severity": "mandatory",
-      "description": "The product allows the upload or transfer of dangerous file types that are automatically processed within its environment.",
-      "evidence": {
-        "files": [
-          "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java",
-          "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
-          "web/src/main/java/com/microsoft/migration/assets/service/AwsS3Service.java",
-          "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java"
-        ],
-        "explanation": "The upload endpoint accepts any MultipartFile without an allowed extension or image/MIME allowlist. The file is stored by LocalFileStorageService or AwsS3Service and a processing message is emitted; AbstractFileProcessingService then automatically reads it with ImageIO.read and writes a thumbnail."
-      },
-      "storyPoint": 8
-    },
-    {
-      "id": "CWE-99",
-      "title": "Improper Control of Resource Identifiers (\u0027Resource Injection\u0027)",
-      "category": "Injection Attacks",
-      "severity": "potential",
-      "description": "The product receives input from an upstream component, but it does not restrict or incorrectly restricts the input before it is used as an identifier for a resource that may be outside the intended sphere of control.",
-      "evidence": {
-        "files": [
-          "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
-          "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
-          "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java"
-        ],
-        "explanation": "The externally controlled path variable key is used to construct and manipulate local file paths without confirming that the resolved path remains beneath rootLocation. In LocalFileStorageService, getObject() and deleteObject() call rootLocation.resolve(key) at lines 110 and 120, and LocalFileProcessingService uses rootLocation.resolve(key) for download and thumbnail paths at lines 38 and 47. S3Controller exposes key through @PathVariable and passes it to getObject/deleteObject at lines 80 and 97."
-      },
-      "storyPoint": 3
     }
-  ],
-  "rearchitect": []
+  ]
 }

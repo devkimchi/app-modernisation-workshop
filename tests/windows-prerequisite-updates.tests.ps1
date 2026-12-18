@@ -116,6 +116,7 @@ try {
         $script:Calls.Add("java $Major update=$([bool]$Update)")
         return $script:JavaSuccess
     }
+    function Find-WorkshopGoSqlcmd { return [pscustomobject]@{ Path='C:\fixture-sqlcmd\sqlcmd.exe'; Version='1.10.0' } }
     function Get-WorkshopManagedPowerShell { return $script:Managed }
     function Start-WorkshopPowerShellUpdate {
         param($Executable, $Version)

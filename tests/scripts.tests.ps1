@@ -265,14 +265,21 @@ try {
         function Get-CimInstance { [CmdletBinding()]param($ClassName, $Filter); return [pscustomobject]@{ InstallState=$script:FakeFeature } }
         function Get-Service { [CmdletBinding()]param($Name); return [pscustomobject]@{ Status='Running' } }
         function Get-ItemPropertyValue { [CmdletBinding()]param($LiteralPath, $Name); return $script:FakeRelease }
-        function Get-Command { [CmdletBinding()]param($Name, $CommandType); return [pscustomobject]@{ Source='fixture-sqllocaldb' } }
+        $script:FakeSqlcmd = @('fixture-odbc-sqlcmd', 'fixture-go-sqlcmd')
+        function Get-Command {
+            [CmdletBinding()]param($Name, $CommandType, [switch]$All)
+            if ($Name -eq 'sqlcmd') { return @($script:FakeSqlcmd | ForEach-Object { [pscustomobject]@{ Source=$_ } }) }
+            return [pscustomobject]@{ Source='fixture-sqllocaldb' }
+        }
         function Invoke-ToolProbe {
             param([string]$Name, [string[]]$Arguments)
-            $text = if ($Name -like '*vswhere.exe') { $script:FakeVs } elseif ($Name -eq 'dotnet') { $script:FakeSdk } else { '16.0' }
+            if ($Name -eq 'fixture-odbc-sqlcmd') { return [pscustomobject]@{ Code=1; Text="Sqlcmd: Error: '-' or '/' does not have an associated argument." } }
+            $text = if ($Name -like '*vswhere.exe') { $script:FakeVs } elseif ($Name -eq 'dotnet') { $script:FakeSdk } elseif ($Name -eq 'fixture-go-sqlcmd') { "sqlcmd: Install/Create/Query SQL Server, Azure SQL, and Tools`nVersion: v1.10.0" } else { '16.0' }
             return [pscustomobject]@{ Code=0; Text=$text }
         }
         New-Results
         Test-DotnetTools
+        Assert-True (@($script:CheckResults | Where-Object { $_.Id -eq 'sqlcmd' -and $_.Status -eq 'PASS' -and $_.Message -ceq 'Go sqlcmd 1.10.0: fixture-go-sqlcmd' }).Count -eq 1) 'Go sqlcmd found after ODBC sqlcmd in PATH'
         Assert-True (-not (Has-Failure framework-runtime)) 'runtime 4.8 accepted'
         Assert-True (-not (Has-Failure framework-targeting)) 'targeting pack accepted'
         Assert-True (-not (Has-Failure framework-build)) 'VS IDE web build fixture'
@@ -316,12 +323,14 @@ try {
         $script:FakeSdk = '10.0.100-preview.1 [fixture]'
         $script:FakeFeature = 2
         $script:FakeVs = '[]'
+        $script:FakeSqlcmd = @('fixture-odbc-sqlcmd')
         New-Results
         Test-DotnetTools
         Assert-True (Has-Failure framework-runtime) 'old framework rejected'
         Assert-True (Has-Failure dotnet-sdk) 'preview SDK rejected'
         Assert-True (Has-Failure msmq-feature) 'disabled MSMQ rejected'
         Assert-True (Has-Failure framework-build) 'no qualifying build tools rejected'
+        Assert-True (Has-Failure sqlcmd) 'ODBC sqlcmd alone rejected'
         foreach ($name in @('Get-CimInstance','Get-Service','Get-ItemPropertyValue','Get-Command','Invoke-ToolProbe','Invoke-FrameworkProbe')) { Remove-Item "Function:\$name" }
         . (Join-Path $root 'scripts\check-prerequisites.ps1')
         $env:ProgramFiles = $savedProgramFiles
@@ -493,6 +502,8 @@ ${function:Resolve-ContainerEngine}
     }
     & (Join-Path $PSHOME 'pwsh') -NoProfile -File (Join-Path $PSScriptRoot 'java-deployment.tests.ps1')
     Assert-True ($LASTEXITCODE -eq 0) 'Java deployment helper suite'
+    & (Join-Path $PSHOME 'pwsh') -NoProfile -File (Join-Path $PSScriptRoot 'dotnet-deployment.tests.ps1')
+    Assert-True ($LASTEXITCODE -eq 0) '.NET deployment helper suite'
     Write-Host "PASS: $script:Passed PowerShell assertions"
 }
 finally {

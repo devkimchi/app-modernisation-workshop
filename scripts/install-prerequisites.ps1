@@ -263,6 +263,36 @@ function Install-WorkshopJava {
     return $true
 }
 
+function Install-WorkshopGoSqlcmd {
+    if (-not (Test-WorkshopBootstrapInteractive)) { return $false }
+    $existing = Find-WorkshopGoSqlcmd
+    if ($existing) {
+        Write-WorkshopMessage "[INFO] Go sqlcmd: found $($existing.Path) ($($existing.Version)). No installation or update will run."
+        return $true
+    }
+    if (-not (Get-Command winget -CommandType Application -ErrorAction SilentlyContinue)) {
+        Write-WorkshopMessage '[WARN] Automatic Go sqlcmd installation requires winget. Installation guide: https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-download-install'
+        return $true
+    }
+    if (-not (Confirm-ToolInstall 'Go sqlcmd: install winget package Microsoft.Sqlcmd on the Windows host to initialize the Azure SQL database. An existing ODBC sqlcmd is kept. Network access and administrator approval may be required. Review the terms shown by winget.')) {
+        Write-WorkshopMessage '[INFO] Skipping Go sqlcmd installation.'
+        return $true
+    }
+    & winget install --id Microsoft.Sqlcmd --exact --source winget | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        Write-WorkshopMessage "[FAIL] Go sqlcmd installation failed (exit code $LASTEXITCODE)."
+        return $false
+    }
+    Update-ProcessPath
+    $installed = Find-WorkshopGoSqlcmd
+    if (-not $installed) {
+        Write-WorkshopMessage '[FAIL] Could not verify Go sqlcmd after installation. Open a new terminal and check PATH.'
+        return $false
+    }
+    Write-WorkshopMessage "[PASS] Verified Go sqlcmd $($installed.Version): $($installed.Path)"
+    return $true
+}
+
 function Install-WindowsTools {
     param([string]$SelectedTrack)
     if (-not (Test-WorkshopBootstrapInteractive)) { return $false }
@@ -275,13 +305,17 @@ function Install-WindowsTools {
             @{ Command='modernize'; Package='GitHub.Copilot.modernization.agent'; Name='Modernize CLI' }
         )
     $sdkInstalled = $true
+    $sqlcmdInstalled = $true
     if ($SelectedTrack -eq 'java') {
         foreach ($major in @(8, 25)) {
             if (-not (Install-WorkshopJava -Major $major -Update:$Update)) { $sdkInstalled = $false }
         }
     }
-    else { $sdkInstalled = Install-WorkshopDotnetSdk -Update:$Update }
-    $failed = -not $nodeInstalled -or -not $sdkInstalled
+    else {
+        $sdkInstalled = Install-WorkshopDotnetSdk -Update:$Update
+        $sqlcmdInstalled = Install-WorkshopGoSqlcmd
+    }
+    $failed = -not $nodeInstalled -or -not $sdkInstalled -or -not $sqlcmdInstalled
     foreach ($tool in $tools) {
         $existing = Get-Command $tool.Command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($existing) {

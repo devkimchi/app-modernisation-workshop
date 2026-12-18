@@ -68,6 +68,3 @@ pids/
 **/uploads/
 .env
 .env.*
-
-!/.github/
-!/.github/**

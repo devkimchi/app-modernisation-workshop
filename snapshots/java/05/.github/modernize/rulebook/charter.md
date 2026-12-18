@@ -10,39 +10,18 @@
 
 ### Covered Applications and Languages
 
-Java applications are in scope. Java 8 applications are to be upgraded to JDK 25.
-
-### Application Types
-
-**Included:**
-
-- web and worker workloads
-- existing screens
-- upload and file retrieval workflows
-- asynchronous thumbnail workflows
-
-**Excluded:**
-
-- unnecessary frontend rewrites
+Java 애플리케이션(web, worker)을 대상으로 한다.
 
 ### Constraints
 
-- The approved plan scope must be followed.
-- Installation and external service use require separate approval.
-- S3 data migration and AWS access require separate approval.
-- Azure resource creation, database changes, data migration, image publication, deployment, and deletion are excluded from plan execution and require participant approval before direct execution.
+- 현재 승인한 계획의 작업 범위만 수행한다.
+- 설치와 외부 서비스 사용은 별도로 승인받는다.
+- web과 worker, 기존 화면, 업로드, 파일 조회와 비동기 썸네일 동작을 유지한다.
+- 불필요한 프런트엔드 재작성은 하지 않는다.
+- dev 프로필의 업로드는 DB에 메타데이터를 기록하지 않는다. dev 프로필을 사용하지 않는 S3 처리 경로의 DB 기록과 조회는 별도 이전 대상이며, 로컬에서 확인한 원본 기능과 구분한다.
 
 ## Modernization Strategy (6R Guidelines)
 
 | Application Type | Default Strategy | Override Conditions |
 |------------------|-----------------|---------------------|
-| Java application migrated to Linux Azure Container Apps | Refactor | A different stable Spring Boot version requires a rationale and change approval. |
-
-## Principles
-
-- JDK 25 EA versions must not be used.
-- Spring Boot 4.1.2 is the baseline; JDK 25 and library compatibility and support conditions must be verified.
-- Paid support or repositories must not be assumed.
-- web and worker, existing screens, upload, file retrieval, and asynchronous thumbnail behavior must be maintained.
-- DB behavior for S3 processing must preserve separation from dev-profile upload behavior.
-- A separate migration target is required for DB recording and retrieval in S3 processing paths that do not use the dev profile.
+| Java 애플리케이션 (web, worker) | Refactor: Java 8에서 JDK 25로 업그레이드하고 Azure 서비스로 이전한 뒤 Linux Azure Container Apps로 Replatform | 다른 안정 버전이 필요하면 근거를 제시하고 변경 승인을 받는다. |

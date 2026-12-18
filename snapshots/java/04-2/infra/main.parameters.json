@@ -2,20 +2,11 @@
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
-    "environmentName": {
-      "value": "${AZURE_ENV_NAME}"
-    },
-    "location": {
-      "value": "${AZURE_LOCATION=centralus}"
-    },
-    "dbOperatorPrincipalName": {
-      "value": "${DB_OPERATOR_PRINCIPAL_NAME}"
-    },
-    "dbOperatorObjectId": {
-      "value": "${DB_OPERATOR_OBJECT_ID}"
-    },
-    "dbOperatorPrincipalType": {
-      "value": "${DB_OPERATOR_PRINCIPAL_TYPE=User}"
-    }
+    "environmentName": { "value": "${AZURE_ENV_NAME}" },
+    "location": { "value": "${AZURE_LOCATION}" },
+    "identityMode": { "value": "${AZURE_IDENTITY_MODE=userAssigned}" },
+    "postgresEntraAdminObjectId": { "value": "${AZURE_POSTGRES_ADMIN_OBJECT_ID}" },
+    "postgresEntraAdminName": { "value": "${AZURE_POSTGRES_ADMIN_NAME}" },
+    "postgresEntraAdminType": { "value": "${AZURE_POSTGRES_ADMIN_TYPE=User}" }
   }
 }

@@ -1,0 +1,15 @@
+bin/
+obj/
+.git/
+.github/
+.vs/
+.azure/
+infra/
+db/
+docs/
+ContosoUniversity.Tests/
+Uploads/
+App_Data/
+**/*.md
+Dockerfile
+.dockerignore

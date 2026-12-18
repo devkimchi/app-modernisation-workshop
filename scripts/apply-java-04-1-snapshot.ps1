@@ -38,7 +38,13 @@ function Invoke-ApplyJava041Snapshot {
     try {
         Get-ChildItem -LiteralPath $snapshot -Force -ErrorAction Stop |
             Copy-Item -Destination $staging -Recurse -Force -ErrorAction Stop
-        [IO.Directory]::Move($appRoot, $backup)
+        try {
+            [IO.Directory]::Move($appRoot, $backup)
+        }
+        catch {
+            $reason = if ($_.Exception.InnerException) { $_.Exception.InnerException.Message } else { $_.Exception.Message }
+            throw "Could not move the java application to java-04-1. Close programs that use the folder, such as the Web Module and Worker Module windows started by startapp.cmd, Modernize CLI, editors or terminals opened in the folder, and retry. $reason"
+        }
         try {
             [IO.Directory]::Move($staging, $appRoot)
         }

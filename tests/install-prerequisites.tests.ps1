@@ -33,6 +33,8 @@ if ($IsWindows) {
     }
     function Install-WorkshopNode { param([switch]$Update); $script:NodeUpdates.Add([bool]$Update); return $script:NodeSuccess }
     function Install-WorkshopJava { param($Major, [switch]$Update); return $true }
+    $script:GoSqlcmd = [pscustomobject]@{ Path='fixture-go-sqlcmd'; Version='1.10.0' }
+    function Find-WorkshopGoSqlcmd { return $script:GoSqlcmd }
     function Get-Command {
         [CmdletBinding()]param($Name, $CommandType)
         if (($Name -eq 'winget' -and $script:HasWinget) -or $Name -eq 'az') { return [pscustomobject]@{ Source="fixture-$Name" } }
@@ -62,6 +64,28 @@ if ($IsWindows) {
     $script:NodeSuccess = $true
     function winget { $global:LASTEXITCODE=1 }
     Assert-True (-not (Install-WindowsTools dotnet)) 'installer failure propagates'
+    $script:InstallCalls.Clear()
+    $script:GoSqlcmd = $null
+    $script:Approved = $false
+    Assert-True (Install-WorkshopGoSqlcmd) 'Go sqlcmd decline leaves validation to final prerequisite check'
+    function winget { $script:InstallCalls.Add(($args -join ' ')); $script:GoSqlcmd = [pscustomobject]@{ Path='fixture-go-sqlcmd'; Version='1.10.0' }; $global:LASTEXITCODE=0 }
+    Assert-True (Install-WindowsTools java) 'Java succeeds without Go sqlcmd'
+    Assert-True ($script:InstallCalls.Count -eq 0) 'declined and Java-only runs never install Go sqlcmd'
+    $script:Approved = $true
+    Assert-True (Install-WorkshopGoSqlcmd) 'missing Go sqlcmd installs'
+    Assert-True (($script:InstallCalls -join '|') -eq 'install --id Microsoft.Sqlcmd --exact --source winget') 'Go sqlcmd package selected'
+    Assert-True (Install-WorkshopGoSqlcmd) 'existing Go sqlcmd succeeds'
+    Assert-True ($script:InstallCalls.Count -eq 1) 'existing Go sqlcmd never reinstalled'
+    $script:GoSqlcmd = $null
+    function winget { $global:LASTEXITCODE=0 }
+    Assert-True (-not (Install-WorkshopGoSqlcmd)) 'Go sqlcmd installation is verified'
+    Assert-True (-not (Install-WindowsTools dotnet)) 'Go sqlcmd failure propagates to .NET tools'
+    function winget { $global:LASTEXITCODE=1 }
+    Assert-True (-not (Install-WorkshopGoSqlcmd)) 'Go sqlcmd installer failure propagates'
+    $script:HasWinget = $false
+    Assert-True (Install-WorkshopGoSqlcmd) 'missing winget leaves Go sqlcmd installation manual'
+    $script:HasWinget = $true
+    $script:GoSqlcmd = [pscustomobject]@{ Path='fixture-go-sqlcmd'; Version='1.10.0' }
     $script:InstallCalls.Clear()
     $script:Approved = $true
     Assert-True (Install-WorkshopDotnetSdk) 'existing stable SDK succeeds'
@@ -142,7 +166,7 @@ if ($IsWindows) {
     Assert-True ($script:InstallCalls.Count -eq $before) 'noninteractive SDK never installed'
     function Test-WorkshopBootstrapInteractive { return $true }
     Remove-Item Function:\Invoke-ToolProbe
-    foreach ($name in @('Get-Command','Confirm-ToolInstall','winget','Update-ProcessPath','Install-WorkshopNode','Install-WorkshopJava')) { Remove-Item "Function:\$name" }
+    foreach ($name in @('Get-Command','Confirm-ToolInstall','winget','Update-ProcessPath','Install-WorkshopNode','Install-WorkshopJava','Find-WorkshopGoSqlcmd')) { Remove-Item "Function:\$name" }
     $Update = $false
     $Track = 'dotnet'
     $script:PreparationSuccess = $true

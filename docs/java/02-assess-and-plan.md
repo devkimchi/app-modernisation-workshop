@@ -48,6 +48,11 @@ modernize --model auto
 | Additional assessment context |  |
 | Enter output path | 기본값 |
 
+> [!NOTE]
+>
+> - 실행할 때 현재 폴더를 신뢰할지 묻는 `Trust this folder?` 화면이 나타날 수 있습니다. 표시된 경로가 앱 루트인지 확인한 뒤 `Yes, this time only`를 선택합니다.
+> - 이전에 평가를 실행해 `~/.modernize/assessment-config.yaml`이 있으면 `Choose source type` 다음에 저장된 설정(**Assessment Configuration**)이 먼저 표시됩니다. **Reconfigure**를 선택해 위 표의 값으로 다시 설정합니다.
+
 평가가 끝나면 다음 화면에서 계획을 바로 생성하지 않고 메인 메뉴로 돌아갑니다.
 
 | 항목 | 선택값 |
@@ -107,6 +112,9 @@ Java 앱을 Linux Azure Container Apps로 현대화하는 하나의 계획을 �
 
 Java 8 기준 테스트 보강과 검증, JDK 25 업그레이드와 로컬 회귀 테스트,
 Azure 서비스 연동 코드와 단위 테스트, azd 배포 산출물 준비를 순서대로 포함해 줘.
+원본의 worker 테스트 `S3FileProcessingServiceTest`는 `final` 클래스를 모킹해 Java 8에서 실패하므로,
+기준 테스트 단계에서 운영 코드는 바꾸지 말고 테스트 범위 설정(예: Mockito inline mock maker)으로 고쳐
+이 테스트도 실행되고 통과하게 해 줘.
 각 단계의 검증이 실패하면 다음 단계로 진행하지 않도록 해 줘.
 기존 web/worker 동작과 dev/S3 차이를 보존하고 Spring Boot와 라이브러리의
 호환성, 버전 근거, 변경 파일과 중단/복구 기준을 명시해 줘.
@@ -116,20 +124,24 @@ PostgreSQL은 Flexible Server, RabbitMQ는 Service Bus,
 관리 ID, 최소 권한, 메시지 처리와 파일 조회 동작을 유지해 줘.
 Dockerfile, azure.yaml, Bicep과 별도 DB 초기화 절차를 준비하고
 이미지는 로컬 엔진으로 빌드하도록 해 줘.
+Bicep은 web과 worker에 사용자 할당 관리 ID를 연결하는 구성을 기본으로 하되,
+매개변수로 시스템 할당 관리 ID로도 전환할 수 있게 준비해 줘.
+DB 초기화 SQL 파일은 항상 `infra/sql/001-schema.sql` 이름으로 생성하고
+`public` 스키마의 테이블과 인덱스만 담아 줘.
 실제 Azure 리소스 생성, DB 변경/데이터 이전, 이미지 게시와 배포는
 실행 작업에서 제외하고 참가자가 azd로 진행할 별도 절차로 정리해 줘.
 ```
 
 이후 에이전트가 질문하면 내용을 읽고 권장 옵션을 선택하거나 직접 답변합니다.
 
-`.github/modernize/modernization-plan` 아래에 생성된 `plan.md`와 `tasks.json`을 열어 검토합니다.
+`.github/modernize/modernization-plan` 아래에 생성된 `plan.md`와 `.metadata/tasks.json`을 열어 검토합니다.
 
 ## 생성 문서 커밋하기
 
-앱 루트에서 평가 보고서, 현대화 지침, `plan.md`, `tasks.json`만 스테이징합니다. 커밋할 변경을 검토하고 앱 외부 파일이나 비밀정보가 있으면 제외합니다.
+앱 루트에서 평가 보고서, 현대화 지침과 계획 문서만 스테이징합니다. Modernize CLI가 만든 `.github/modernize/.gitignore`가 지침과 계획 문서를 제외할 수 있으므로 `-f`로 추가합니다. Modernize CLI가 계획 문서를 먼저 커밋했다면 남은 변경만 스테이징됩니다. 커밋할 변경을 검토하고 앱 외부 파일이나 비밀정보가 있으면 제외합니다.
 
 ```bash
-git add .github/modernize/assessment .github/modernize/rulebook .github/modernize/modernization-plan/plan.md .github/modernize/modernization-plan/tasks.json
+git add -f .github/modernize/assessment .github/modernize/rulebook .github/modernize/modernization-plan
 git status --short
 git diff --cached --stat
 git diff --cached

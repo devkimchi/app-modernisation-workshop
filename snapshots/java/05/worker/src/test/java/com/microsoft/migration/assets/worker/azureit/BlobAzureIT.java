@@ -28,7 +28,11 @@ class BlobAzureIT {
         blob.downloadStream(bytes);
         assertArrayEquals(expected, bytes.toByteArray());
         var request = HttpRequest.newBuilder(URI.create(blob.getBlobUrl())).GET().build();
-        int status = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
-        assertTrue(status == 403 || status == 404, "Anonymous access did not return 403 or 404: " + status);
+        var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        int status = response.statusCode();
+        String body = response.body() != null ? response.body() : "";
+        boolean denied = status == 403 || status == 404
+            || (status == 409 && body.contains("<Code>PublicAccessNotPermitted</Code>"));
+        assertTrue(denied, "Anonymous access was not denied (status=" + status + ", body=" + body + ")");
     }
 }

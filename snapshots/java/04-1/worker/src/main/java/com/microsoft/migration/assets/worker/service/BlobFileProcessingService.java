@@ -1,71 +1,95 @@
 package com.microsoft.migration.assets.worker.service;
 
 import com.azure.storage.blob.BlobClient;
-import com.azure.storage.blob.BlobContainerClient;
+import com.azure.storage.blob.BlobServiceClient;
 import com.azure.storage.blob.models.BlobHttpHeaders;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.microsoft.migration.assets.worker.repository.ImageMetadataRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
-import java.io.FileNotFoundException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 /**
- * Dev-profile thumbnail storage backend. Previously persisted original/thumbnail images to the
- * local filesystem via Java NIO under a "../storage" directory; now persists to a private Azure
- * Blob Storage container through the managed-identity-authenticated {@link BlobContainerClient}
- * configured in {@link com.microsoft.migration.assets.worker.config.BlobStorageConfig}.
- * <p>
- * The storage type reported to {@code AbstractFileProcessingService} (used to match the Service
- * Bus message's storage type to this implementation) stays {@code "local"}, matching
- * {@code BlobFileStorageService} in the web module. The blob container is never made
- * publicly/anonymously accessible, and no SAS URL (time-limited or indefinite) is ever generated.
+ * Azure Blob Storage implementation of file processing. Uses the private container with
+ * Microsoft Entra managed identity (DefaultAzureCredential); no SAS URLs are generated.
  */
 @Service
-@Profile("dev")
+@Profile("!dev")
 public class BlobFileProcessingService extends AbstractFileProcessingService {
+    private final BlobServiceClient blobServiceClient;
+    private final ImageMetadataRepository imageMetadataRepository;
 
-    private static final Logger logger = LoggerFactory.getLogger(BlobFileProcessingService.class);
+    @Value("${azure.storage.container-name}")
+    private String containerName;
 
-    private final BlobContainerClient blobContainerClient;
+    @Autowired
+    public BlobFileProcessingService(BlobServiceClient blobServiceClient,
+                                     ImageMetadataRepository imageMetadataRepository) {
+        this.blobServiceClient = blobServiceClient;
+        this.imageMetadataRepository = imageMetadataRepository;
+    }
 
-    public BlobFileProcessingService(BlobContainerClient blobContainerClient) {
-        this.blobContainerClient = blobContainerClient;
+    private BlobClient blob(String key) {
+        return blobServiceClient.getBlobContainerClient(containerName).getBlobClient(key);
     }
 
     @Override
     public void downloadOriginal(String key, Path destination) throws Exception {
-        String sanitizedKey = BlobKeyValidator.sanitize(key);
-        BlobClient blobClient = blobContainerClient.getBlobClient(sanitizedKey);
-        if (!blobClient.exists()) {
-            throw new FileNotFoundException("Blob not found: " + sanitizedKey);
+        try (var inputStream = blob(key).openInputStream()) {
+            Files.copy(inputStream, destination, StandardCopyOption.REPLACE_EXISTING);
         }
-        blobClient.downloadToFile(destination.toString(), true);
-        logger.info("Downloaded blob {} to {}", sanitizedKey, destination);
     }
 
     @Override
     public void uploadThumbnail(Path source, String key, String contentType) throws Exception {
-        String sanitizedKey = BlobKeyValidator.sanitize(key);
-        BlobClient blobClient = blobContainerClient.getBlobClient(sanitizedKey);
+        BlobClient blobClient = blob(key);
         blobClient.uploadFromFile(source.toString(), true);
         if (contentType != null) {
             blobClient.setHttpHeaders(new BlobHttpHeaders().setContentType(contentType));
         }
-        logger.info("Uploaded thumbnail blob: {}", sanitizedKey);
+
+        // Extract the original key from the thumbnail key
+        String originalKey = extractOriginalKey(key);
+
+        // Find and update metadata
+        imageMetadataRepository.findAll().stream()
+            .filter(metadata -> metadata.getS3Key().equals(originalKey))
+            .findFirst()
+            .ifPresent(metadata -> {
+                metadata.setThumbnailKey(key);
+                metadata.setThumbnailUrl(generateUrl(key));
+                imageMetadataRepository.save(metadata);
+            });
     }
 
     @Override
     public String getStorageType() {
-        return "local";
+        return "azure-blob";
     }
 
     @Override
     protected String generateUrl(String key) {
-        // Dev-profile thumbnails are never exposed via a Blob SAS URL (no public access, no
-        // indefinite SAS). The web application streams bytes through its own controller instead;
-        // this app-relative path mirrors the previous local-storage implementation's behavior.
-        return "/storage/" + key;
+        // Container is private: images are served through the web app, not by direct blob URL.
+        return "/storage/view/" + key;
+    }
+
+    private String extractOriginalKey(String key) {
+        // For a key like "xxxxx_thumbnail.png", get "xxxxx.png"
+        String suffix = "_thumbnail";
+        int extensionIndex = key.lastIndexOf('.');
+        if (extensionIndex > 0) {
+            String nameWithoutExtension = key.substring(0, extensionIndex);
+            String extension = key.substring(extensionIndex);
+
+            int suffixIndex = nameWithoutExtension.lastIndexOf(suffix);
+            if (suffixIndex > 0) {
+                return nameWithoutExtension.substring(0, suffixIndex) + extension;
+            }
+        }
+        return key;
     }
 }

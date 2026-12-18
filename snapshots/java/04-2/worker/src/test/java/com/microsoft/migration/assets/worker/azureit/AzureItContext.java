@@ -3,7 +3,8 @@ package com.microsoft.migration.assets.worker.azureit;
 import com.azure.identity.AzureCliCredential;
 import com.azure.identity.AzureCliCredentialBuilder;
 import com.azure.storage.blob.BlobContainerClient;
-import com.azure.storage.blob.BlobContainerClientBuilder;
+import com.azure.storage.blob.BlobServiceClient;
+import com.azure.storage.blob.BlobServiceClientBuilder;
 
 import java.io.IOException;
 import java.net.URI;
@@ -71,9 +72,15 @@ final class AzureItContext {
         return values.get(key);
     }
 
+    BlobServiceClient blobServiceClient() {
+        return new BlobServiceClientBuilder()
+            .endpoint(get("AZURE_IT_BLOB_ENDPOINT"))
+            .credential(credential)
+            .buildClient();
+    }
+
     BlobContainerClient container() {
-        return new BlobContainerClientBuilder().endpoint(get("AZURE_IT_BLOB_ENDPOINT"))
-            .containerName(get("AZURE_IT_BLOB_CONTAINER")).credential(credential).buildClient();
+        return blobServiceClient().getBlobContainerClient(get("AZURE_IT_BLOB_CONTAINER"));
     }
 
     String namespace() {
@@ -97,7 +104,7 @@ final class AzureItContext {
 
     private static void required(String value, String name) {
         if (!nonempty(value) || !value.equals(value.trim()) || value.matches("<.*>") || value.contains("\n") || value.contains("\r")) {
-            throw new IllegalArgumentException("Missing or invalid target: " + name);
+            throw new IllegalArgumentException("Missing or invalid target: " + name + ". Run ../scripts/set-java-it-targets first.");
         }
     }
 

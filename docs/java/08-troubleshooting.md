@@ -102,7 +102,7 @@ sdk install java "<목록에서-선택한-식별자>"
 az login
 az account list --output table
 az account set --subscription "<본인-구독-ID>"
-az account show --query "{name:name,id:id,tenantId:tenantId}" --output table
+az account show --query "{name:name,subscriptionId:id,tenantId:tenantId}" --output table
 az extension add --name containerapp --upgrade
 azd auth login
 azd auth login --check-status
@@ -126,7 +126,10 @@ az provider show --namespace "<미등록-공급자>" --query registrationState -
 | Windows 종료 또는 PID 파일 오류 | 이번 앱의 창과 PID 파일을 대조합니다. 해당 창에서 중단하고 남은 창을 닫습니다. 필요하면 `Get-CimInstance Win32_Process`로 앱 경로를 확인한 정확한 PID만 종료합니다. |
 | PostgreSQL 또는 RabbitMQ가 준비되지 않음 | 컨테이너 로그, `pg_isready`, `rabbitmq-diagnostics`를 확인합니다. 원본의 10초 대기는 서비스 준비를 보장하지 않습니다. |
 | 포트 또는 컨테이너 이름 충돌 | 소유 프로젝트를 먼저 확인합니다. 다른 앱을 종료하거나 원본 시작 스크립트를 반복 실행하지 않습니다. |
+| web 로그에 `FATAL: database "assets_manager" does not exist` 또는 `password authentication failed` | 다른 PostgreSQL 서버가 5432 포트를 사용하고 있어 web과 worker가 컨테이너 대신 그 서버에 연결된 경우입니다. 컨테이너가 실행 중이어도 생길 수 있습니다. Windows는 `Get-NetTCPConnection -LocalPort 5432 -State Listen`, macOS와 Linux는 `lsof -nP -iTCP:5432 -sTCP:LISTEN`으로 포트를 사용하는 프로세스를 확인합니다. Windows에 PostgreSQL 서버를 설치했다면 관리자 PowerShell에서 `Get-Service postgresql*`로 서비스 이름을 확인하고 `Stop-Service`로 중지합니다. 그런 다음 앱 루트에서 종료 스크립트와 시작 스크립트를 차례로 다시 실행합니다. |
 | localhost 응답 없음 | web 로그와 8080 포트의 수신 상태를 확인합니다. Windows는 `curl.exe -I http://127.0.0.1:8080/`, macOS와 Linux는 `curl -I http://127.0.0.1:8080/`로 조회합니다. 루트에서 `/storage`로 리디렉션하는 302 응답은 정상입니다. |
+| 원본 Java 8 테스트에서 `ResponseInputStream` 모킹 오류 | 원본 샘플의 `S3FileProcessingServiceTest`가 `final` 클래스인 `ResponseInputStream`을 모킹해 발생합니다. 1단계에서는 원본 소스를 임의로 바꾸지 않고 기록해 두며, 3단계 기준선 테스트 작업에서 해결합니다. |
+| 600px 이하 PNG 업로드 시 worker `ConvolveOp` 오류 | 원본 worker는 600px 이하 이미지를 크기 조정 없이 선명화 필터에 넘겨 오류가 날 수 있습니다. 600px보다 큰 PNG(예: 800x600)로 업로드와 썸네일 생성을 확인합니다. |
 | Podman인데 원본이 docker를 호출함 | 아래 수동 실행을 사용합니다. 전역 별칭이나 원본 파일의 일괄 치환으로 우회하지 않습니다. |
 
 ### 루프백 수동 실행
@@ -210,7 +213,11 @@ Set-Location worker
 | 증상 | 확인과 조치 |
 | --- | --- |
 | 계획 실행 후 변경 사항이 없음 | Modernize가 자동 커밋했을 수 있습니다. [실습 3: JDK 25로 업그레이드하기](03-upgrade.md)에서 기록한 `$before`를 기준으로 `git log`와 `git diff`를 확인합니다. 미완료 작업은 성공으로 표시하지 않습니다. |
+| 실행 결과에 `SUCCESS`가 표시됐지만 일부 작업이 실패함 | `Modernization Plan Execution Summary`에서 작업별 상태를 확인합니다. 실패(`Failed`)한 작업이 있으면 그 뒤의 작업은 실행되지 않고 `Unknown`으로 남습니다. 실패 이유를 확인해 해결한 뒤 `Execute`로 계획을 다시 실행하면 실패한 작업부터 이어서 진행합니다. |
+| 기준 테스트 작업이 `S3FileProcessingServiceTest` 오류로 실패함 | 원본 테스트가 `final` 클래스인 `ResponseInputStream`을 모킹해 Java 8에서 실패하는데, 계획에 이를 해결하는 내용이 없는 경우입니다. Copilot app 채팅에 운영 코드는 바꾸지 말고 테스트 범위 설정(예: Mockito의 inline mock maker)만으로 해결하도록 요청합니다. JDK 8로 `clean verify`가 통과하는지 확인하고 커밋한 뒤 `Execute`로 계획을 다시 실행합니다. 테스트를 삭제하거나 건너뛰지 않습니다. |
+| 업그레이드 작업이 지침이나 MCP 도구를 찾지 못해 실패함 | 실패 이유에 `scenario-initialization`이나 `task-execution` 같은 지침을 사용할 수 없다는 내용이 있으면 프로젝트는 바뀌지 않은 상태입니다. `Execute`로 다시 실행하고, 같은 이유로 반복해서 실패하면 `M` 키나 `--model` 옵션으로 다른 모델을 선택해 다시 실행합니다. |
 | 다른 Copilot 세션에 영향 | 작업을 중단하고 실행 전후의 전역 설정과 CLI 버전을 기록합니다. 사용자 전역 디렉터리를 지우거나 내부 파일을 임의로 수정하지 않습니다. |
+| 스냅샷 적용 스크립트가 `Could not move the java application` 오류로 실패함 | 앱 폴더를 사용하는 프로그램이 있어 폴더를 옮기지 못한 경우입니다. 이때 앱 폴더는 바뀌지 않습니다. Windows에서는 `startapp.cmd`가 연 Web Module과 Worker Module 창, Modernize CLI, 편집기와 앱 폴더에서 연 터미널을 닫은 뒤 워크숍 저장소 루트에서 스크립트를 다시 실행합니다. |
 | 업그레이드 빌드 실패 | 앱 루트의 같은 셸에서 JDK 25를 선택하고 Maven Wrapper, 컴파일 설정, 테스트 JVM과 Spring/Jakarta/ORM 호환성을 대조합니다. 실패한 검사를 삭제하지 않습니다. |
 | 모의 테스트 실패 또는 누락 | web과 worker의 실행 결과와 테스트 보고서를 확인합니다. 실제 Azure 연결 없이 검증하고 실패하거나 실행되지 않은 테스트를 성공으로 처리하지 않습니다. |
 | 이전 코드의 동작이나 권한이 불명확함 | [실습 4: Azure 서비스로 의존성 이전하기](04-migrate-azure-services.md)의 요구사항과 코드, 테스트를 대조합니다. `dev` 프로필과 S3 처리 경로의 차이, web/worker의 역할을 확인합니다. 확인하지 못한 항목은 미확인으로 기록합니다. |
@@ -257,14 +264,22 @@ $env:AZD_CONTAINER_RUNTIME = 'podman'
 | --- | --- |
 | Docker CLI는 있지만 연결 실패 | Docker Desktop 또는 Engine 서비스, Linux 모드와 컨텍스트를 확인합니다. 점검 스크립트는 서버를 시작하지 않습니다. |
 | Podman 연결 실패 | 실제 서버, 머신과 연결을 확인하고 필요한 경우에만 시작합니다. 목록만으로 연결 성공을 판단하지 않습니다. |
-| Apple Silicon 또는 ARM 실행 형식 오류 | Linux/amd64 매니페스트와 로컬 에뮬레이션 및 빌드를 확인합니다. 다른 플랫폼 이미지를 ACA에 게시하지 않습니다. |
+| Apple Silicon 또는 ARM 실행 형식 오류 | Linux/amd64 매니페스트와 로컬 에뮬레이션 및 빌드를 확인합니다. 빌드 중 `tar: Cannot open: Function not implemented` 오류가 나면 Dockerfile의 빌드 스테이지에 `FROM --platform=$BUILDPLATFORM`을 지정하고 런타임 스테이지는 `linux/amd64`로 유지합니다. 다른 플랫폼 이미지를 ACA에 게시하지 않습니다. |
 | `az` 로그인만 성공 | azd 인증, 테넌트, 구독과 환경을 별도로 확인합니다. |
-| 리전, SKU 또는 쿼터 오류 | 해당 리전에서 사용할 수 있는 SKU와 남은 쿼터를 확인합니다. 비용과 네트워크 계획이 바뀌면 다시 승인합니다. |
+| `azd provision`이 배포 전 경고를 표시하고 계속할지 물음 | 경고 내용을 확인한 뒤 결정합니다. 역할 할당 권한을 확인하지 못했다는 경고는 `az login`한 사용자에게 역할 할당 권한(Owner 또는 Role Based Access Control Administrator)이 있는지 확인합니다. |
+| 오류 뒤 azd가 GitHub Copilot의 도움을 받을지 물음 | `Explain this error`로 원인을 확인하거나 `Skip`을 선택합니다. 변경 범위를 검토하지 않은 상태에서 `Fix this error`로 자동 수정하지 않습니다. 이 질문이 떠 있는 동안 다음 명령을 입력하고 Enter를 누르면 항목이 선택될 수 있으므로, 오류가 나면 화면을 먼저 확인합니다. |
+| 리전, SKU 또는 쿼터 오류 | 해당 리전에서 사용할 수 있는 SKU와 남은 쿼터를 확인합니다. PostgreSQL에서 `SkuNotAvailable` 오류가 나면 Bicep 매개변수(예: `azd env set AZURE_POSTGRES_SKU_NAME Standard_D2ads_v5`, `azd env set AZURE_POSTGRES_SKU_TIER GeneralPurpose`)로 가용 SKU를 지정하거나 리전을 변경합니다. 비용과 네트워크 계획이 바뀌면 다시 승인합니다. |
+| 사용자 할당 관리 ID를 만들 때 `BadRequest: Bad request.` | 구독에서 사용자 할당 관리 ID를 만들 수 없는 경우입니다. `az identity create`로도 같은 오류가 나는지 확인합니다. Bicep의 관리 ID 전환 매개변수로 시스템 할당 관리 ID를 선택하거나(예: `azd env set AZURE_MANAGED_IDENTITY_TYPE systemAssigned`) Copilot app 채팅에 오류를 전달해 web과 worker가 시스템 할당 관리 ID를 쓰도록 바꾼 뒤 다시 프로비저닝합니다. DB 초기화 스크립트는 시스템 할당 관리 ID도 찾아 각 Container App 이름으로 DB 사용자를 만듭니다. |
+| 시스템 할당 관리 ID를 쓰는 Container App을 만들 때 레지스트리 인증 오류가 나거나 프로비저닝이 끝나지 않음 | 앱을 만들 때 레지스트리를 설정하면 AcrPull 역할이 생기기 전에 인증을 확인합니다. 앱을 레지스트리 설정 없이 임시 이미지로 먼저 만들고, AcrPull 역할을 부여한 뒤 레지스트리를 설정하도록 Bicep을 나눕니다. 이전 배포가 아직 진행 중이면 Azure 포털의 리소스 그룹 **배포**에서 끝난 것을 확인한 뒤 다시 프로비저닝합니다. |
 | ACR Tasks 제한 | `remoteBuild: false`와 로컬 엔진을 유지합니다. 무료 구독 제한을 권한 우회로 해결하지 않습니다. |
-| `azd package` 실패 | Dockerfile과 빌드 컨텍스트, Maven reactor, Linux 이미지, 디스크, 메모리와 엔진을 확인합니다. Windows에서 작성된 `mvnw`의 CRLF도 확인합니다. |
+| `azd package` 실패 | Dockerfile과 빌드 컨텍스트, Maven reactor, Linux 이미지, 디스크, 메모리와 엔진을 확인합니다. `/bin/sh: 1: ./mvnw: not found` 오류는 Windows에서 `mvnw`의 줄바꿈이 CRLF로 바뀌어 Linux 빌드 컨테이너에서 실행되지 않는 경우입니다. 워크숍 저장소의 `.gitattributes`에 `mvnw text eol=lf`가 있는지 확인하고, 편집기에서 앱 루트의 `mvnw`를 LF 줄바꿈으로 저장한 뒤 다시 패키징합니다. |
 | `azd deploy`가 다시 빌드함 | 가능한 동작입니다. 패키징 후 소스를 바꾸지 않고 실제 게시 및 배포된 이미지의 태그와 다이제스트를 기록합니다. |
 | ACR 이미지 게시 또는 가져오기 실패 | 로컬 게시 주체의 푸시 권한과 ACA 관리 ID의 가져오기 권한을 구분합니다. 레지스트리가 ABAC 모드라면 해당 저장소 권한도 확인합니다. |
 | azd가 ACA를 찾지 못함 | 서비스 이름, `azd-service-name` 또는 `resourceName`과 Bicep 출력을 대조합니다. |
+| 스크립트가 대상을 찾지 못하거나 후보가 여러 개 | 출력된 후보와 찾은 방법을 확인하고 안내된 옵션(예: `--server`, `-Server`)으로 승인한 대상을 지정합니다. 리소스 그룹은 azd의 `AZURE_RESOURCE_GROUP` 값이나 `azd-env-name` 태그로 찾습니다. |
+| 관리 ID를 하나로 정하지 못함 | web과 worker는 서로 다른 관리 ID를 사용해야 합니다. 앱에 사용자 할당 관리 ID가 여러 개면 앱 환경 변수에 앱용 관리 ID의 client ID가 있는지 확인합니다. 사용자 할당 관리 ID가 없으면 시스템 할당 관리 ID를 사용합니다. |
+| Entra 관리자가 아니라는 오류 | `az login`한 사용자가 PostgreSQL 서버의 Microsoft Entra 관리자인지 확인합니다. 그룹을 통해 받은 관리자 권한은 스크립트가 인식하지 않습니다. |
+| 테이블 SQL을 건너뛰거나 실행하지 않음 | 출력된 이유(자리 표시자, 사용자나 권한 문, psql 변수 등)를 확인하고 [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md#발견-사항-조치)의 "발견 사항 조치"에서 SQL에 테이블, 인덱스와 초기 데이터만 남깁니다. 실행할 파일이 여러 개면 파일 이름에 순서 번호를 붙이거나 옵션으로 순서를 지정합니다. |
 | 수정 버전이 준비되지 않음 | ingress 설정과 `targetPort`, root가 아닌 실행 사용자의 파일 권한, startup/readiness 프로브, 콘솔 및 시스템 로그를 확인합니다. |
 | DB 인증 실패 | Entra 관리자, DB 보안 주체와 권한을 확인합니다. Azure 리소스의 Contributor와 DB 로그인 권한은 다릅니다. |
 | DB 연결 시간 초과 | DNS, TLS, 방화벽과 송신 경로를 확인합니다. ACA 수신 IP를 송신 IP로 사용하거나 모든 IP를 허용하지 않습니다. |
@@ -279,11 +294,12 @@ $env:AZD_CONTAINER_RUNTIME = 'podman'
 | 증상 | 확인과 조치 |
 | --- | --- |
 | 스크립트나 `azure-it` 프로필이 없음 | [실습 4: Azure 서비스로 의존성 이전하기](04-migrate-azure-services.md#azure-통합-테스트-준비)의 "Azure 통합 테스트 준비"에서 테스트와 스크립트가 생성되고 연결됐는지 확인합니다. 없거나 불분명하면 실제 테스트를 실행하지 않습니다. |
-| 대상 조회 실패 또는 구독 불일치 | Azure CLI 로그인 사용자와 azd 환경의 구독을 대조합니다. [실습 5: azd 배포 산출물 준비하기](05-prepare-azd.md#배포-산출물-요구사항-확인)의 "배포 산출물 요구사항 확인"에 필요한 값이 없거나 `<...>` 같은 예시 값이 남아 있으면 보완한 뒤 다시 확인합니다. |
+| 대상 조회 실패 또는 구독 불일치 | Azure CLI 로그인 사용자와 azd 환경의 구독을 대조합니다. `AZURE_IT_*` 값이 없으면 [실습 6: azd로 ACA에 배포하기](06-deploy-aca.md#azure-통합-테스트-실행)의 테스트 대상 설정 스크립트를 실행합니다. `<...>` 같은 예시 값이 남아 있으면 보완한 뒤 다시 확인합니다. |
 | DB 사용자 또는 인증 실패 | Azure CLI 사용자 계정과 PostgreSQL DB 사용자 이름이 일치하는지, `AzureCliCredential`, Entra 인증과 TLS를 확인합니다. 서비스 주체의 DB 역할 이름은 추측하지 않습니다. |
-| 테스트 큐가 앱 큐와 같거나 확인되지 않음 | 실제 배포 설정과 앱 큐 출력을 대조하고 메시지를 공유하지 않는 테스트 전용 큐를 확인합니다. 구분할 수 없으면 실행하지 않습니다. 리소스와 권한 변경은 별도 승인을 받습니다. |
+| 테스트 큐가 앱 큐와 같거나 확인되지 않음 | 실제 배포 설정과 저장한 앱 큐 값을 대조하고 메시지를 공유하지 않는 테스트 전용 큐를 확인합니다. 테스트 대상 설정 스크립트가 큐를 정하지 못하면 `--app-queue`와 `--test-queue`(PowerShell은 `-AppQueue`와 `-TestQueue`)로 지정합니다. 구분할 수 없으면 실행하지 않습니다. 리소스와 권한 변경은 별도 승인을 받습니다. |
 | 프로필만 활성화되거나 테스트가 건너뛰어짐 | 이번 실행의 보고서에서 DB, Blob, Service Bus 테스트가 각각 실행되고 성공했는지 확인합니다. 프로필 활성화나 Maven 성공만으로 테스트 성공을 판단하지 않습니다. |
 | end-to-end 결과가 불명확함 | [실습 6: azd로 ACA에 배포하기](06-deploy-aca.md#end-to-end-테스트-작성과-실행)의 "end-to-end 테스트 작성과 실행"에서 업로드, worker 처리와 결과 조회를 확인합니다. HTTP 200이나 비공개 Blob의 연결 오류만으로 성공을 판단하지 않습니다. |
+| end-to-end 테스트가 앱의 Blob을 읽지 못함 | 배포 구성이 실행 계정에 테스트 전용 컨테이너 권한만 주었다면 앱 컨테이너의 Blob을 직접 조회할 수 없습니다. 생성된 안내에서 역할과 범위를 확인하고, 앱 컨테이너 범위의 `Storage Blob Data Reader`처럼 필요한 최소 권한만 별도로 승인한 뒤 부여합니다. 역할이 반영되기까지 몇 분 걸릴 수 있습니다. 테스트를 마치면 [실습 7: 리소스와 로컬 실행 정리하기](07-cleanup.md)에서 역할 할당도 확인합니다. |
 
 실제 테스트 전에 대상, 권한, 네트워크, 비용과 데이터 변경 범위를 확인하고 명시적으로 승인합니다. 테스트 데이터를 정리할 때도 범위와 영향을 확인하고 별도 승인을 받습니다.
 

@@ -1,88 +1,166 @@
-# .NET 2. 평가하고 계획 승인하기
+# 2. 평가하고 계획 승인하기
 
 [전체 목차](../../README.md) | [.NET 목차](README.md) | [이전: 원본 실행](01-run-locally.md) | [다음: 업그레이드](03-upgrade.md) | [문제 해결](08-troubleshooting.md)
 
-## 목표와 시작 조건
+## 목표
 
-원본 동작과 기준선 커밋이 있는 **앱 루트(`dotnet`)**에서 Copilot app의 `/terminal`을 열고 **Windows PowerShell 7**을 사용합니다. 평가와 계획은 Modernize CLI에 전달합니다. 앱 채팅의 맥락, 모델과 승인 상태가 별도 CLI에 공유된다고 가정하지 않습니다.
+앱 소스를 변경하지 않고 현재 구조와 업그레이드 위험을 평가한 뒤, 변경 범위와 제약 조건을 반영한 실행 계획을 작성합니다.
 
-CLI 실행 중 같은 파일 수정을 앱 채팅에 맡기지 않습니다. 앱의 Plan 모드는 CLI의 실행 권한을 제한하지 않습니다. 설치, 외부 서비스 사용과 모델 사용량을 확인하고 필요한 동의를 받은 뒤 진행합니다.
+## 실습 전 확인 사항
 
-## 앱 평가
+로컬에서 원본 앱의 동작을 확인하고, 업그레이드 전 앱 상태를 커밋해 둡니다. [실습 1: 원본 앱을 로컬에서 실행하기](01-run-locally.md)에서 사용한 터미널을 계속 사용합니다.
+
+## 앱 평가하기(Assessment)
+
+앱을 평가해 현대화에 필요한 작업과 위험을 파악합니다. [공식 문서](https://learn.microsoft.com/azure/developer/github-copilot-app-modernization/modernization-agent/cli-commands)에 따르면 Modernize CLI는 코드, 설정과 의존성을 분석해 평가 보고서를 만듭니다. 이 실습에서는 보고서를 바탕으로 업그레이드와 클라우드 전환 계획을 세웁니다.
+
+앱 루트에서 Modernize CLI를 실행해 앱 평가를 시작합니다.
 
 ```powershell
+# PowerShell
 modernize
 ```
 
-**Assess**, **Current folder**, **local**을 선택합니다. 실제 `.sln`/`.csproj`가 있는 폴더 하나를 대상으로 **Upgrade**, **Cloud Readiness**, **Full analysis**를 선택하고 목표는 **.NET 10**, **Linux Azure Container Apps**로 맞춥니다. UI 표기는 설치 버전의 안내를 따릅니다. Full analysis의 구조, API, 설정, 업무 흐름, 의존성과 데이터 모델을 확인합니다. Java용 Security 평가를 .NET 보안 검사 완료로 해석하지 않습니다.
+> [!NOTE]
+>
+> Modernize CLI가 작업에 사용할 모델을 자동으로 선택하게 하려면 실행 후 화면에서 `M` 키를 눌러 `Auto`를 선택합니다.
 
-명령형 진입은 다음과 같습니다. 이 명령만으로 분석 범위와 목표까지 지정되는 것은 아니므로 실제 설정을 확인합니다.
+다음과 같이 `auto` 모델을 지정해 실행할 수도 있습니다.
 
 ```powershell
-modernize assess --source . --delegate local --format markdown
+# PowerShell
+modernize --model auto
 ```
 
-앱 코드/패키지 수정, Azure 리소스 생성과 배포는 평가 범위에 넣지 않습니다. 추가 설치는 대상과 영향을 확인해 별도로 승인합니다. 보고서의 실제 경로, 실패/미분석 항목과 `git status --short`를 확인합니다. 도움말의 기본 출력은 `.github/modernize/assessment`이지만 실제 보고서 파일명을 추측하지 않습니다.
+화면에 표시되는 항목과 선택값은 다음과 같습니다. UI 표기는 설치된 버전에 따라 다를 수 있습니다.
 
-고정 샘플의 대상은 **`v4.8`**입니다. README 표기만 보고 타깃을 바꾸지 않습니다. MVC 5/System.Web, EF Core/LocalDB, MSMQ, 파일 저장, 인증/쿠키/세션, 초기 데이터 생성과 DB 재생성 경로, 테스트와 Linux 전환 위험의 근거 파일을 검토합니다. 보고서가 생긴 것만으로 평가 완료를 선언하지 않습니다.
-
-## 워크숍 제약 기록
-
-앱 루트의 `.github/skills/dotnet-aca-workshop/SKILL.md`에 다음을 저장합니다. Copilot app 채팅에 이 파일의 작성만 맡겨도 됩니다.
-
-```markdown
----
-name: dotnet-aca-workshop
-description: Preserve Contoso University behavior while upgrading to .NET 10 and preparing Linux Azure Container Apps deployment.
----
-
-# 워크숍 제약
-
-- 현재 승인한 계획만 수행하고 설치/외부 서비스 사용은 별도 승인한다.
-- 원본은 .NET Framework v4.8/MVC 5이며 최종 목표는 .NET 10/ASP.NET Core이다.
-  더 새 SDK가 있어도 목표를 바꾸지 않는다. 최종 환경은 Linux Azure Container Apps다.
-- Razor/MVC, 라우팅, 유효성 검사, CRUD/검색/페이지 이동, 큐/파일 기능을 보존한다.
-  별도 SPA로 다시 쓰지 않는다.
-- LocalDB는 Azure SQL, MSMQ는 Service Bus, 로컬 파일은 private Blob으로 이전한다.
-  Windows용 패키지 이름만 바꾸고 Linux 지원 완료라고 하지 않는다.
-- 임시 Windows 어댑터의 범위와 최종 제거 조건을 명시한다.
-- 관리 ID, 최소 권한과 TLS를 사용한다. 비밀은 코드/설정/Git에 넣지 않는다.
-  DB 내부 사용자/권한과 ARM 역할, migration 실행 주체를 구분한다.
-- EnsureDeleted, 데이터 삭제/재생성 및 파괴적인 seed를 제거한다.
-  새 데모 DB의 migration/seed는 참가자가 승인하고 직접 실행하는 별도 절차로 만든다.
-- 메시지 중복/재시도/dead-letter와 소비자 수명 주기를 명확히 한다.
-- private Blob의 인증된 업로드/조회를 유지하며 공개 컨테이너로 우회하지 않는다.
-- Data Protection 키와 앱 이름/저장 경로를 revision/인스턴스 간 보존한다.
-- azd/Bicep과 로컬 컨테이너 엔진을 사용한다.
-  원격 이미지 빌드, ACR Tasks, az acr build는 사용하지 않는다.
-- 기준 테스트, .NET 10 업그레이드, Azure 코드와 azd 산출물을 별도 계획으로 나눈다.
-  변경 파일, 검증 명령, 테스트 수와 중단/복구 기준을 기록한다.
-- Azure 리소스 생성, DB 변경/데이터 이전, 이미지 게시, 배포와 삭제는
-  계획 실행에 포함하지 않는다. 참가자가 별도 승인 후 직접 실행한다.
-- 실패한 테스트를 삭제/건너뛰지 않는다. 실제 결과와 미실행 통합 항목을 구분한다.
-```
-
-앱 루트와 Git 루트가 다르므로 스킬의 자동 발견을 가정하지 않고 계획 입력에 경로를 명시합니다. 스킬은 권한 제한 장치가 아닙니다.
-
-## 네 계획과 첫 계획 생성
-
-| 계획 | 범위와 생성 시점 |
+| 항목 | 선택값 |
 | --- | --- |
-| `ws03-baseline` | 지금 생성. 원본 Windows 기준 테스트 보강과 실행 |
-| `ws03-upgrade` | 기준 테스트 확인 후 생성. .NET 10 전환과 로컬 회귀 |
-| `ws04-azure-code` | 업그레이드 검토 후 생성. Azure 연동과 Windows 의존성 제거 |
-| `ws05-azd-assets` | 코드 계약 확정 후 생성. Dockerfile, azure.yaml, Bicep과 DB 준비 절차 작성 |
+| How would you like to modernize your app? | Assess |
+| Choose source type | Current folder |
+| Select assessment domains | Upgrade, Cloud Readiness |
+| Analysis Coverage | Full analysis |
+| Target Runtime | .NET 10 |
+| Target Compute Services | Azure Container Apps |
+| Continue? | Continue |
+| How would you like to assess? | Assess locally |
+| Additional assessment context |  |
+| Enter output path | 기본값 |
 
-실제 평가 보고서 파일 경로로 바꾸고 첫 계획만 생성합니다. `--assess-file-path`가 설치본 도움말에 없다면 보고서 경로를 목표 문장에 넣고 반영 여부를 확인합니다.
+> [!NOTE]
+>
+> - [공식 문서](https://learn.microsoft.com/azure/developer/github-copilot-app-modernization/modernization-agent/batch-assess)에 따르면 **Security** 평가는 현재 Java 프로젝트에서만 실행되므로 선택하지 않습니다.
+> - 실행할 때 현재 폴더를 신뢰할지 묻는 `Trust this folder?` 화면이 나타날 수 있습니다. 표시된 경로가 앱 루트인지 확인한 뒤 `Yes, this time only`를 선택합니다.
+> - 이전에 평가를 실행해 `~/.modernize/assessment-config.yaml`이 있으면 `Choose source type` 다음에 저장된 설정(**Assessment Configuration**)이 먼저 표시됩니다. **Reconfigure**를 선택해 위 표의 값으로 다시 설정합니다.
 
-```powershell
-$assessment = "<실제-평가-보고서>"
-$goal = '.github/skills/dotnet-aca-workshop/SKILL.md와 평가 보고서를 읽고 원본 v4.8의 기준 테스트 보강과 실행만 계획해 줘. 기존 UI/CRUD/큐/파일 동작과 DB 초기화 위험을 보존해 검증하고 LocalDB/MSMQ가 필요한 검사의 조건을 명시해 줘. 업그레이드, Azure 이전, 리소스 생성과 배포는 제외하고 지금은 계획만 작성해 줘.'
-modernize plan create $goal --source . --language dotnet --plan-name ws03-baseline --assess-file-path $assessment
+평가가 끝나면 다음 화면에서 계획을 바로 생성하지 않고 메인 메뉴로 돌아갑니다.
+
+| 항목 | 선택값 |
+| --- | --- |
+| How would you like to continue? | Return to main menu |
+
+`dotnet/.github/modernize/assessment` 아래에 생성된 평가 보고서를 열어 검토합니다.
+
+```text
+방금 `dotnet/.github/modernize/assessment` 디렉터리에 생성된 평가 보고서를 열어줘
 ```
 
-## 검토와 완료 기준
+보고서에서 System.Web, EF Core, MSMQ, LocalDB와 로컬 파일 저장처럼 .NET 10과 Linux 컨테이너 전환에 영향을 주는 항목과 근거 파일을 확인합니다.
 
-실제 `plan.md`, `tasks.json`과 사용 스킬의 저장 경로를 기록하고 함께 읽습니다. 버전별 출력 경로를 추측해 복제하지 않습니다. 기준 테스트 이외 작업, 설치/클라우드 변경, 앱 외부 변경과 비밀 커밋이 포함되지 않았는지 확인합니다. `--source .`는 Git 커밋 범위를 격리하지 않습니다.
+## 지침 만들기(Rulebook)
 
-계획을 수정하면 두 파일의 의미를 맞추고 다시 검토합니다. 평가와 `ws03-baseline`만 승인한 뒤 [업그레이드](03-upgrade.md)에서 실행합니다. 최종 목표를 .NET 8/9/11이나 Windows 컨테이너로 바꾼 계획은 승인하지 않습니다.
+Rulebook은 현대화 과정에서 지킬 기준을 담은 지침입니다. [공식 문서](https://learn.microsoft.com/azure/developer/github-copilot-app-modernization/modernization-agent/overview)에서 설명하듯, 조직의 현대화 표준을 지침으로 만들어 여러 앱과 저장소에 재사용할 수 있습니다. 이 실습에서는 워크숍 기준 문서를 바탕으로 계획과 실행에 적용할 지침을 만듭니다.
+
+화면에 표시되는 항목과 선택값은 다음과 같습니다. UI 표기는 설치된 버전에 따라 다를 수 있습니다.
+
+| 항목 | 선택값 또는 입력값 |
+| --- | --- |
+| How would you like to modernize your app? | Rulebook |
+| Create a rulebook | 선택 |
+| Source | `../docs/dotnet/modernize-rulebook-source.md` |
+| Use default templates | 선택 안 함 |
+| Push to Git URL | 입력하지 않음 |
+| 실행 | Generate modernization rulebook from source document |
+
+`dotnet/.github/modernize/rulebook` 아래에 생성된 현대화 지침을 열어 검토합니다.
+
+> [!CAUTION]
+>
+> 현대화 지침은 작업 기준일 뿐, 운영체제 권한을 제한하거나 비용 발생을 막는 보안 장치는 아닙니다.
+
+## 계획 문서 만들기(Plan)
+
+평가 결과와 현대화 목표를 바탕으로 작업 순서와 성공 기준을 정합니다. [공식 문서](https://learn.microsoft.com/azure/developer/github-copilot-app-modernization/modernization-agent/overview)에 따르면 계획은 실행 전에 검토하고 다듬을 수 있습니다. [CLI 명령 참조](https://learn.microsoft.com/azure/developer/github-copilot-app-modernization/modernization-agent/cli-commands)는 자연어로 입력한 목표와 평가 보고서를 바탕으로 `plan.md`와 `tasks.json`을 만든다고 안내합니다. 이 실습에서는 앞서 만든 지침도 함께 반영해 계획을 작성하고 검토합니다.
+
+화면에 표시되는 항목과 선택값은 다음과 같습니다. UI 표기는 설치된 버전에 따라 다를 수 있습니다.
+
+| 항목 | 선택값 |
+| --- | --- |
+| How would you like to modernize your app? | Plan |
+| Choose source type | Current folder |
+| How would you like to deliver the plan? | Keep the plan local |
+| Select an assessment report to include (optional) | 생성된 평가 보고서 |
+| Create modernization plan / Plan name | modernization-plan (기본값) |
+| Create modernization plan / Prompt | 아래 프롬프트 참조 |
+
+`Create modernization plan`의 프롬프트 입력 화면에 다음 내용을 입력합니다.
+
+```text
+`.github/modernize/rulebook/`에 생성된 현대화 지침과 평가 보고서를 읽고
+.NET Framework 앱을 Linux Azure Container Apps로 현대화하는 하나의 계획을 작성해 줘.
+지금은 계획만 작성하고 실행하지 마.
+
+.NET Framework 4.8 원본의 빌드와 동작 기준 기록, .NET 10 업그레이드와 로컬 회귀 테스트,
+Azure 서비스 연동 코드와 단위 테스트, azd 배포 산출물 준비를 순서대로 포함해 줘.
+원본에는 테스트 프로젝트가 없으므로 기준 단계는 원본 빌드 성공과 동작 기준 기록만 검증하고,
+회귀 테스트는 .NET 10 업그레이드 단계에서 작성하고 실행하도록 해 줘.
+각 단계의 검증이 실패하면 다음 단계로 진행하지 않도록 해 줘.
+기존 화면과 CRUD, 검색과 페이지 이동, 강좌 교재 이미지와 변경 알림 동작을 보존하고
+EF Core와 NuGet 패키지의 호환성, 버전 근거, 변경 파일과 중단/복구 기준을 명시해 줘.
+
+LocalDB는 Azure SQL Database, MSMQ는 Service Bus,
+로컬 파일은 비공개 Blob으로 이전하고 Windows 전용 의존성을 제거하도록 계획해 줘.
+관리 ID, 최소 권한, 메시지 처리와 파일 조회 동작을 유지하고
+Data Protection 키는 비공개 Blob에 보존해 줘.
+Dockerfile, azure.yaml, Bicep과 별도 DB 초기화 절차를 준비하고
+이미지는 로컬 엔진으로 빌드하도록 해 줘.
+DB 초기화는 로컬 PC의 Azure CLI에 로그인한 Entra 관리자가 sqlcmd로 실행하는 절차로 만들어 줘.
+실제 Azure 리소스 생성, DB 변경/데이터 이전, 이미지 게시와 배포는
+실행 작업에서 제외하고 참가자가 azd로 진행할 별도 절차로 정리해 줘.
+```
+
+이후 에이전트가 질문하면 내용을 읽고 권장 옵션을 선택하거나 직접 답변합니다.
+
+`.github/modernize/modernization-plan` 아래에 생성된 `plan.md`와 `.metadata/tasks.json`을 열어 검토합니다.
+
+## 생성 문서 커밋하기
+
+앱 루트에서 평가 보고서, 현대화 지침과 계획 문서만 스테이징합니다. Modernize CLI가 만든 `.github/modernize/.gitignore`가 지침과 계획 문서를 제외할 수 있으므로 `-f`로 추가합니다. Modernize CLI가 계획 문서를 먼저 커밋했다면 남은 변경만 스테이징됩니다. 커밋할 변경을 검토하고 앱 외부 파일이나 비밀정보가 있으면 제외합니다.
+
+```powershell
+# PowerShell
+git add -f .github/modernize/assessment .github/modernize/rulebook .github/modernize/modernization-plan
+git status --short
+git diff --cached --stat
+git diff --cached
+```
+
+검토를 마친 뒤 문제가 없을 때만 커밋합니다.
+
+```powershell
+# PowerShell
+git commit -m "Modernize: add assessment and plan"
+```
+
+## 완료 및 다음 단계
+
+- [ ] 지침 파일의 실제 생성 경로를 기록하고 검토했습니다.
+- [ ] `plan.md`와 `tasks.json`의 실제 생성 경로를 기록하고 함께 검토했습니다.
+- [ ] 원본 빌드와 동작 기준, 업그레이드와 회귀 테스트, Azure 코드와 azd 산출물이 하나의 계획에 순서대로 포함되어 있습니다.
+- [ ] 대상 프레임워크가 `net10.0`이고 최종 실행 환경이 Linux 컨테이너입니다.
+- [ ] 외부 도구 설치나 비용 발생 작업, Azure/DB 변경이 계획 실행에 포함되지 않았습니다.
+- [ ] 테스트 조건, 파일 범위와 중단/복구 기준이 명확합니다.
+- [ ] 계획 범위를 바꿨다면 `plan.md`와 `tasks.json`을 함께 수정하고 다시 검토했습니다.
+- [ ] 평가 보고서, 현대화 지침, `plan.md`, `tasks.json`을 커밋하고 앱 외부 파일과 비밀정보는 제외했습니다.
+
+위 항목을 모두 마쳤다면 다음 단계인 [3. .NET 10으로 업그레이드하기](03-upgrade.md)로 이동해 Modernize CLI의 `Execute` 메뉴로 계획을 실행합니다.

@@ -4,9 +4,9 @@ ait_fail() { printf '[FAIL] %s\n' "$*" >&2; return 1; }
 ait_interactive() { [[ -z "${CI:-}" && -t 0 && -t 1 ]]; }
 ait_value() {
     local value
-    value=$(azd env get-value "$1" 2>/dev/null) || { ait_fail "azd lookup failed: $1"; return 1; }
+    value=$(azd env get-value "$1" 2>/dev/null) || { ait_fail "azd lookup failed for $1. Run ../scripts/set-java-it-targets.sh first."; return 1; }
     case "$value" in
-        ''|*[[:space:]]*|\<*\>) ait_fail "Missing or invalid azd value: $1"; return 1 ;;
+        ''|*[[:space:]]*|\<*\>) ait_fail "Missing or invalid azd value for $1. Run ../scripts/set-java-it-targets.sh first."; return 1 ;;
     esac
     printf '%s' "$value"
 }
@@ -82,7 +82,7 @@ ait_main() (
     reports="$root/reports"
     export AZURE_IT_APPROVED=YES
     printf '[INFO] New reports: %s\n' "$reports"
-    ./mvnw -Pazure-it -pl web,worker -am -o "-Dazure.it.report.dir=$app_dir/$reports" verify ||
+    ./mvnw -B -Pazure-it -pl web,worker -am "-Dazure.it.report.dir=$app_dir/$reports" verify ||
         { ait_fail 'Maven or Azure integration tests failed.'; exit 1; }
     for class in PostgresAzureIT BlobAzureIT ServiceBusAzureIT; do
         ait_check_report "$reports/TEST-com.microsoft.migration.assets.worker.azureit.$class.xml" || exit 1

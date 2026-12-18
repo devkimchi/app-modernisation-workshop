@@ -1,0 +1,17 @@
+bin/
+obj/
+.git/
+.github/
+.vs/
+.azure/
+infra/
+db/
+docs/
+ContosoUniversity.Tests/
+ContosoUniversity.AzureIntegrationTests/
+Scripts/*.ps1
+Uploads/
+App_Data/
+**/*.md
+Dockerfile
+.dockerignore

@@ -230,7 +230,7 @@ if ($LASTEXITCODE -ne 0) { throw "Root CA preparation failed." }
 
 #### 1. DB 사용자와 기본 권한 설정
 
-`postgres` DB에 Entra 관리자로 연결해 [사용자 설정 SQL](../../scripts/java-db-users.sql)을 실행합니다. web/worker 관리 ID의 DB 역할이 없으면 만들고, 이미 있으면 해당 관리 ID와 연결됐는지 확인합니다. 이어서 DB 연결 권한과 앱 DB의 `public` 스키마 사용 권한을 부여합니다. 실행이 끝나면 스크립트가 두 역할에 `CONNECT`와 `USAGE`가 허용되고 스키마 `CREATE`는 금지됐는지 유효 권한을 확인합니다.
+`postgres` DB에 Entra 관리자로 연결해 [사용자 설정 SQL](../../scripts/java-db-users.sql)을 실행합니다. web/worker 관리 ID의 DB 역할이 없으면 만들고, 이미 있으면 해당 관리 ID와 연결됐는지 확인합니다. 이어서 DB 연결 권한과 앱 DB의 `public` 스키마 사용 권한을 부여합니다. 실행이 끝나면 스크립트가 두 역할에 `CONNECT`와 `USAGE`가 허용되고 스키마 `CREATE`는 금지됐는지 유효 권한을 확인합니다. 아직 테이블을 만들기 전이므로 `Did not find any tables.`가 출력되는 것은 정상입니다.
 
 ```bash
 # zsh/bash
